@@ -39,6 +39,7 @@ import { Route as UseCasesRouteImport } from './routes/use-cases'
 import { Route as DotwellKnownVerifaiKeysDotjsonRouteImport } from './routes/[.]well-known/verifai-keys[.]json'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
+import { Route as AdminMcpRouteImport } from './routes/admin.mcp'
 import { Route as AgentConversationIdRouteImport } from './routes/agent.$conversationId'
 import { Route as ApiAgentToolRouteImport } from './routes/api/agent-tool'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
@@ -51,6 +52,8 @@ import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 import { Route as ApiAgentCancelRouteImport } from './routes/api/agent/cancel'
 import { Route as ApiAgentChatRouteImport } from './routes/api/agent/chat'
 import { Route as ApiAgentConversationsRouteImport } from './routes/api/agent/conversations'
+import { Route as ApiAgentMcpRouteImport } from './routes/api/agent/mcp'
+import { Route as ApiAgentMcpAdminRouteImport } from './routes/api/agent/mcp-admin'
 import { Route as ApiAgentVerificationRouteImport } from './routes/api/agent/verification'
 import { Route as ApiPublicHealthTickRouteImport } from './routes/api/public/health-tick'
 import { Route as ApiPublicWebhookTickRouteImport } from './routes/api/public/webhook-tick'
@@ -208,6 +211,11 @@ const AdminLeadsRoute = AdminLeadsRouteImport.update({
   path: '/admin/leads',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminMcpRoute = AdminMcpRouteImport.update({
+  id: '/admin/mcp',
+  path: '/admin/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AgentConversationIdRoute = AgentConversationIdRouteImport.update({
   id: '/$conversationId',
   path: '/$conversationId',
@@ -268,6 +276,16 @@ const ApiAgentConversationsRoute = ApiAgentConversationsRouteImport.update({
   path: '/api/agent/conversations',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAgentMcpRoute = ApiAgentMcpRouteImport.update({
+  id: '/api/agent/mcp',
+  path: '/api/agent/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAgentMcpAdminRoute = ApiAgentMcpAdminRouteImport.update({
+  id: '/api/agent/mcp-admin',
+  path: '/api/agent/mcp-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAgentVerificationRoute = ApiAgentVerificationRouteImport.update({
   id: '/api/agent/verification',
   path: '/api/agent/verification',
@@ -325,6 +343,7 @@ export interface FileRoutesByFullPath {
   '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/admin/mcp': typeof AdminMcpRoute
   '/agent/$conversationId': typeof AgentConversationIdRoute
   '/api/agent-tool': typeof ApiAgentToolRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
@@ -338,6 +357,8 @@ export interface FileRoutesByFullPath {
   '/api/agent/cancel': typeof ApiAgentCancelRoute
   '/api/agent/chat': typeof ApiAgentChatRoute
   '/api/agent/conversations': typeof ApiAgentConversationsRouteWithChildren
+  '/api/agent/mcp': typeof ApiAgentMcpRoute
+  '/api/agent/mcp-admin': typeof ApiAgentMcpAdminRoute
   '/api/agent/verification': typeof ApiAgentVerificationRoute
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
   '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
@@ -374,6 +395,7 @@ export interface FileRoutesByTo {
   '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/admin/mcp': typeof AdminMcpRoute
   '/agent/$conversationId': typeof AgentConversationIdRoute
   '/api/agent-tool': typeof ApiAgentToolRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
@@ -387,6 +409,8 @@ export interface FileRoutesByTo {
   '/api/agent/cancel': typeof ApiAgentCancelRoute
   '/api/agent/chat': typeof ApiAgentChatRoute
   '/api/agent/conversations': typeof ApiAgentConversationsRouteWithChildren
+  '/api/agent/mcp': typeof ApiAgentMcpRoute
+  '/api/agent/mcp-admin': typeof ApiAgentMcpAdminRoute
   '/api/agent/verification': typeof ApiAgentVerificationRoute
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
   '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
@@ -424,6 +448,7 @@ export interface FileRoutesById {
   '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/admin/mcp': typeof AdminMcpRoute
   '/agent/$conversationId': typeof AgentConversationIdRoute
   '/api/agent-tool': typeof ApiAgentToolRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
@@ -437,6 +462,8 @@ export interface FileRoutesById {
   '/api/agent/cancel': typeof ApiAgentCancelRoute
   '/api/agent/chat': typeof ApiAgentChatRoute
   '/api/agent/conversations': typeof ApiAgentConversationsRouteWithChildren
+  '/api/agent/mcp': typeof ApiAgentMcpRoute
+  '/api/agent/mcp-admin': typeof ApiAgentMcpAdminRoute
   '/api/agent/verification': typeof ApiAgentVerificationRoute
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
   '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
@@ -475,6 +502,7 @@ export interface FileRouteTypes {
     | '/use-cases'
     | '/.well-known/verifai-keys.json'
     | '/admin/leads'
+    | '/admin/mcp'
     | '/agent/$conversationId'
     | '/api/agent-tool'
     | '/api/analyze-image'
@@ -488,6 +516,8 @@ export interface FileRouteTypes {
     | '/api/agent/cancel'
     | '/api/agent/chat'
     | '/api/agent/conversations'
+    | '/api/agent/mcp'
+    | '/api/agent/mcp-admin'
     | '/api/agent/verification'
     | '/api/public/health-tick'
     | '/api/public/webhook-tick'
@@ -524,6 +554,7 @@ export interface FileRouteTypes {
     | '/use-cases'
     | '/.well-known/verifai-keys.json'
     | '/admin/leads'
+    | '/admin/mcp'
     | '/agent/$conversationId'
     | '/api/agent-tool'
     | '/api/analyze-image'
@@ -537,6 +568,8 @@ export interface FileRouteTypes {
     | '/api/agent/cancel'
     | '/api/agent/chat'
     | '/api/agent/conversations'
+    | '/api/agent/mcp'
+    | '/api/agent/mcp-admin'
     | '/api/agent/verification'
     | '/api/public/health-tick'
     | '/api/public/webhook-tick'
@@ -573,6 +606,7 @@ export interface FileRouteTypes {
     | '/use-cases'
     | '/.well-known/verifai-keys.json'
     | '/admin/leads'
+    | '/admin/mcp'
     | '/agent/$conversationId'
     | '/api/agent-tool'
     | '/api/analyze-image'
@@ -586,6 +620,8 @@ export interface FileRouteTypes {
     | '/api/agent/cancel'
     | '/api/agent/chat'
     | '/api/agent/conversations'
+    | '/api/agent/mcp'
+    | '/api/agent/mcp-admin'
     | '/api/agent/verification'
     | '/api/public/health-tick'
     | '/api/public/webhook-tick'
@@ -623,6 +659,7 @@ export interface RootRouteChildren {
   UseCasesRoute: typeof UseCasesRoute
   DotwellKnownVerifaiKeysDotjsonRoute: typeof DotwellKnownVerifaiKeysDotjsonRoute
   AdminLeadsRoute: typeof AdminLeadsRoute
+  AdminMcpRoute: typeof AdminMcpRoute
   ApiAgentToolRoute: typeof ApiAgentToolRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
   ApiHfStatusRoute: typeof ApiHfStatusRoute
@@ -635,6 +672,8 @@ export interface RootRouteChildren {
   ApiAgentCancelRoute: typeof ApiAgentCancelRoute
   ApiAgentChatRoute: typeof ApiAgentChatRoute
   ApiAgentConversationsRoute: typeof ApiAgentConversationsRouteWithChildren
+  ApiAgentMcpRoute: typeof ApiAgentMcpRoute
+  ApiAgentMcpAdminRoute: typeof ApiAgentMcpAdminRoute
   ApiAgentVerificationRoute: typeof ApiAgentVerificationRoute
   ApiPublicHealthTickRoute: typeof ApiPublicHealthTickRoute
   ApiPublicWebhookTickRoute: typeof ApiPublicWebhookTickRoute
@@ -853,6 +892,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLeadsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/mcp': {
+      id: '/admin/mcp'
+      path: '/admin/mcp'
+      fullPath: '/admin/mcp'
+      preLoaderRoute: typeof AdminMcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/agent/$conversationId': {
       id: '/agent/$conversationId'
       path: '/$conversationId'
@@ -935,6 +981,20 @@ declare module '@tanstack/react-router' {
       path: '/api/agent/conversations'
       fullPath: '/api/agent/conversations'
       preLoaderRoute: typeof ApiAgentConversationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/agent/mcp': {
+      id: '/api/agent/mcp'
+      path: '/api/agent/mcp'
+      fullPath: '/api/agent/mcp'
+      preLoaderRoute: typeof ApiAgentMcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/agent/mcp-admin': {
+      id: '/api/agent/mcp-admin'
+      path: '/api/agent/mcp-admin'
+      fullPath: '/api/agent/mcp-admin'
+      preLoaderRoute: typeof ApiAgentMcpAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/agent/verification': {
@@ -1028,6 +1088,7 @@ const rootRouteChildren: RootRouteChildren = {
   UseCasesRoute: UseCasesRoute,
   DotwellKnownVerifaiKeysDotjsonRoute: DotwellKnownVerifaiKeysDotjsonRoute,
   AdminLeadsRoute: AdminLeadsRoute,
+  AdminMcpRoute: AdminMcpRoute,
   ApiAgentToolRoute: ApiAgentToolRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,
   ApiHfStatusRoute: ApiHfStatusRoute,
@@ -1040,6 +1101,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAgentCancelRoute: ApiAgentCancelRoute,
   ApiAgentChatRoute: ApiAgentChatRoute,
   ApiAgentConversationsRoute: ApiAgentConversationsRouteWithChildren,
+  ApiAgentMcpRoute: ApiAgentMcpRoute,
+  ApiAgentMcpAdminRoute: ApiAgentMcpAdminRoute,
   ApiAgentVerificationRoute: ApiAgentVerificationRoute,
   ApiPublicHealthTickRoute: ApiPublicHealthTickRoute,
   ApiPublicWebhookTickRoute: ApiPublicWebhookTickRoute,

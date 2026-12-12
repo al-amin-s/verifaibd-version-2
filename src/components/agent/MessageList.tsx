@@ -1,3 +1,5 @@
+import { McpCard } from "./McpCard";
+import { detect } from "@/agent/chat";
 import { VerificationCard } from "./VerificationCard";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
@@ -81,7 +83,14 @@ export function MessageList({
                       )}
                     </div>
                   )}
-                  {m.tool?.includes(":") && m.toolRunId ? (
+                  {m.tool === "mcp" ? (
+                    <McpCard
+                      user={user}
+                      conversation={id}
+                      run={m.runId}
+                      language={detect(m.content, "auto")}
+                    />
+                  ) : m.tool?.includes(":") && m.toolRunId ? (
                     <VerificationCard
                       key={m.toolRunId}
                       user={user}

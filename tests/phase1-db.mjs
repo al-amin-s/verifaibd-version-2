@@ -240,6 +240,115 @@ try {
   console.log(
     "Approval, scope, context, atomic settlement, worker recovery and refund reconciliation passed",
   );
+  await migration("supabase", "20261212000500");
+  await sql(`create or replace function public.is_admin(uuid) returns boolean language sql as $$select $1='${a}'::uuid$$;
+  update agent_runs set started_at=now()-interval '30 minutes'`);
+  const { service } = await import(process.cwd() + "/mcp/gateway/service.mjs");
+  const pool = {
+    query: (q, params = []) => db.query(q, params),
+    release() {},
+    connect: async () => pool,
+  };
+  let calls = 0,
+    shape = {
+      name: "fixture",
+      description: "Echo",
+      inputSchema: { type: "object", properties: { text: { type: "string" } } },
+    };
+  const target = {
+    endpoint: "https://example.org/mcp",
+    identity: "fixture",
+    token: "temporary-fixture-secret",
+  };
+  const app = service(pool, { sample: target }, new Uint8Array(32), async (c, ms, op) =>
+    op({
+      protocol: "2025-06-18",
+      version: "1",
+      tools: [shape],
+      call: async () => {
+        calls++;
+        return { structuredContent: { success: true } };
+      },
+    }),
+  );
+  const manage = (action, params = {}) => app.manage(a, { action, ...params });
+  await sql("set role authenticated");
+  for (const table of ["mcp_servers", "mcp_tools", "mcp_executions", "mcp_audit"])
+    await assert.rejects(sql("select * from " + table), /permission denied/);
+  await sql("reset role;set role verifai_gateway");
+  await assert.rejects(app.manage(b, { action: "list" }), /DENIED/);
+  const added = await manage("add", { target: "sample", name: "Test", description: "Test" });
+  const server = added.servers[0].id;
+  assert.ok(!JSON.stringify(added).includes(target.token));
+  await assert.rejects(manage("discover", { id: server }), /BACKOFF/);
+  await manage("approve", { id: server });
+  let discovered = await manage("discover", { id: server });
+  assert.equal(discovered.tools[0].enabled, false);
+  const policy = async (t, rate = 1) =>
+    manage("policy", {
+      id: server,
+      name: t.name,
+      revision: t.revision,
+      enabled: true,
+      permission: "authenticated",
+      effects: true,
+      timeout: 5000,
+      rate,
+    });
+  await policy(discovered.tools[0]);
+  async function prepare() {
+    const run = crypto.randomUUID();
+    await sql("reset role");
+    await chat(a, "begin", run, "test");
+    await sql("set role verifai_gateway");
+    const base = { conversation, run };
+    const { catalog } = await app.action(a, { ...base, action: "catalog" });
+    const { name, revision } = catalog[0];
+    await app.action(a, {
+      ...base,
+      action: "prepare",
+      name,
+      revision,
+      args: { text: "sample argument" },
+      locale: "bn",
+    });
+    await sql("reset role");
+    await value(`agent_chat('${a}','succeeded','${conversation}','${run}','bn','review','mcp')`);
+    await sql("set role verifai_gateway");
+    await assert.rejects(app.action(b, { ...base, action: "review" }), /DENIED/);
+    const view = await app.action(a, { ...base, action: "review" });
+    assert.equal(view.args.text, "sample argument");
+    return { ...base, action: "execute", id: view.id, digest: view.digest };
+  }
+  const command = await prepare();
+  await assert.rejects(app.action(a, { ...command, digest: "b".repeat(64) }), /DENIED/);
+  assert.equal(calls, 0);
+  assert.equal((await app.action(a, command)).state, "success");
+  assert.equal((await app.action(a, command)).state, "success");
+  assert.equal(calls, 1);
+  assert.equal((await app.action(a, await prepare())).error, "RATE_LIMIT");
+  const decline = await prepare();
+  assert.equal((await app.action(a, { ...decline, action: "decline" })).state, "declined");
+  const expired = await prepare();
+  await sql(`update mcp_executions set expires=now()-interval '1 minute' where id='${expired.id}'`);
+  assert.equal((await app.action(a, expired)).state, "expired");
+  const pending = await prepare();
+  await policy((await manage("list")).tools[0], 10);
+  assert.equal((await app.action(a, pending)).error, "CHANGED");
+  const drift = await prepare();
+  shape = { ...shape, description: "Changed" };
+  assert.equal((await app.action(a, drift)).error, "CHANGED");
+  assert.equal(calls, 1);
+  await sql("update mcp_servers set retry_at=null");
+  discovered = await manage("discover", { id: server });
+  assert.equal(discovered.tools[0].enabled, false);
+  assert.ok(!JSON.stringify(discovered.logs).includes("sample argument"));
+  await manage("revoke", { id: server });
+  await assert.rejects(manage("approve", { id: server }), /DENIED/);
+  await sql("reset role");
+  console.log(
+    "Gateway role, encrypted proposals, approvals, replay, rate, expiry, schema drift and audit passed",
+  );
   await chat(a, "delete");
   assert.equal(await value("(select count(*)::int from agent_messages)"), 0);
   console.log(

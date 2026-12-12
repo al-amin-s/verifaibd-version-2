@@ -4,10 +4,16 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "gateway": "node gateway/start.mjs",
+    "inspect": "node inspect.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "ajv": "^8.20.0",
+    "ipaddr.js": "^2.5.0",
+    "pg": "^8.23.1",
+    "undici": "^7.30.5",
     "zod": "^3.25.76"
   }
 }

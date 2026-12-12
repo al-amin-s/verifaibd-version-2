@@ -50,7 +50,12 @@ export function chatGateway(
     process.env.VERIFAI_EXPLANATION_MODEL ||
     "google/gemini-2.5-flash",
 ): Provider {
-  const stream: NonNullable<Provider["stream"]> = async function* ({ prompt, history, signal }) {
+  const stream: NonNullable<Provider["stream"]> = async function* ({
+    prompt,
+    history,
+    signal,
+    remote = [],
+  }) {
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       signal,
@@ -60,7 +65,13 @@ export function chatGateway(
         stream: true,
         max_tokens: 1800,
         messages: [{ role: "system", content: prompt }, ...(history ?? [])],
-        tools,
+        tools: [
+          ...tools,
+          ...remote.map(({ name, description, parameters }) => ({
+            type: "function",
+            function: { name, description, parameters },
+          })),
+        ],
         tool_choice: "auto",
       }),
     });
@@ -84,7 +95,7 @@ export function chatGateway(
       if (fn) {
         name += fn.name ?? "";
         args += fn.arguments ?? "";
-        if (args.length > 512 || name.length > 64) throw Error("MALFORMED");
+        if (args.length > 4096 || name.length > 64) throw Error("MALFORMED");
       }
       if (choice.finish_reason) {
         if (!["stop", "tool_calls"].includes(choice.finish_reason)) throw Error("MALFORMED");
@@ -96,7 +107,9 @@ export function chatGateway(
     if (name)
       calls.push({
         id: crypto.randomUUID(),
-        ...proposal.parse({ name, arguments: JSON.parse(args || "{}") }),
+        ...(remote.some((t) => t.name === name)
+          ? { name, arguments: z.record(z.unknown()).parse(JSON.parse(args || "{}")) }
+          : proposal.parse({ name, arguments: JSON.parse(args || "{}") })),
       });
     yield { final: { output, calls } };
   };
