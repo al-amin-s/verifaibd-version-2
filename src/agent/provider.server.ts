@@ -4,6 +4,7 @@ export type ToolRequest = { id: string; name: string; arguments: unknown };
 export type ToolResponse = { id: string; status: "ok" | "error"; result: unknown };
 export type ModelRequest = {
   prompt: string;
+  history?: { role: "assistant" | "user"; content: string }[];
   results?: ToolResponse[];
   signal: AbortSignal;
 };

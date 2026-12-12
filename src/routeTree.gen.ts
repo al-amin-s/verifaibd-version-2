@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as AgentRouteImport } from './routes/agent'
 import { Route as AnalyzeRouteImport } from './routes/analyze'
 import { Route as AnalyzeImageRouteImport } from './routes/analyze-image'
 import { Route as ArchitectureRouteImport } from './routes/architecture'
@@ -38,6 +39,7 @@ import { Route as UseCasesRouteImport } from './routes/use-cases'
 import { Route as DotwellKnownVerifaiKeysDotjsonRouteImport } from './routes/[.]well-known/verifai-keys[.]json'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
+import { Route as AgentConversationIdRouteImport } from './routes/agent.$conversationId'
 import { Route as ApiAgentToolRouteImport } from './routes/api/agent-tool'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
 import { Route as ApiHfStatusRouteImport } from './routes/api/hf-status'
@@ -46,8 +48,12 @@ import { Route as ReportIdRouteImport } from './routes/report.$id'
 import { Route as V1AnalyzeRouteImport } from './routes/v1/analyze'
 import { Route as V1VerifyRouteImport } from './routes/v1/verify'
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
+import { Route as ApiAgentCancelRouteImport } from './routes/api/agent/cancel'
+import { Route as ApiAgentChatRouteImport } from './routes/api/agent/chat'
+import { Route as ApiAgentConversationsRouteImport } from './routes/api/agent/conversations'
 import { Route as ApiPublicHealthTickRouteImport } from './routes/api/public/health-tick'
 import { Route as ApiPublicWebhookTickRouteImport } from './routes/api/public/webhook-tick'
+import { Route as ApiAgentConversationsIdRouteImport } from './routes/api/agent/conversations.$id'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -63,6 +69,11 @@ const AboutRoute = AboutRouteImport.update({
 const AccountRoute = AccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgentRoute = AgentRouteImport.update({
+  id: '/agent',
+  path: '/agent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnalyzeRoute = AnalyzeRouteImport.update({
@@ -196,6 +207,11 @@ const AdminLeadsRoute = AdminLeadsRouteImport.update({
   path: '/admin/leads',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgentConversationIdRoute = AgentConversationIdRouteImport.update({
+  id: '/$conversationId',
+  path: '/$conversationId',
+  getParentRoute: () => AgentRoute,
+} as any)
 const ApiAgentToolRoute = ApiAgentToolRouteImport.update({
   id: '/api/agent-tool',
   path: '/api/agent-tool',
@@ -236,6 +252,21 @@ const VerifyIdRoute = VerifyIdRouteImport.update({
   path: '/verify/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAgentCancelRoute = ApiAgentCancelRouteImport.update({
+  id: '/api/agent/cancel',
+  path: '/api/agent/cancel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAgentChatRoute = ApiAgentChatRouteImport.update({
+  id: '/api/agent/chat',
+  path: '/api/agent/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAgentConversationsRoute = ApiAgentConversationsRouteImport.update({
+  id: '/api/agent/conversations',
+  path: '/api/agent/conversations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHealthTickRoute = ApiPublicHealthTickRouteImport.update({
   id: '/api/public/health-tick',
   path: '/api/public/health-tick',
@@ -245,6 +276,11 @@ const ApiPublicWebhookTickRoute = ApiPublicWebhookTickRouteImport.update({
   id: '/api/public/webhook-tick',
   path: '/api/public/webhook-tick',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAgentConversationsIdRoute = ApiAgentConversationsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiAgentConversationsRoute,
 } as any)
 const ApiPublicPaymentsWebhookRoute =
   ApiPublicPaymentsWebhookRouteImport.update({
@@ -257,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
+  '/agent': typeof AgentRouteWithChildren
   '/analyze': typeof AnalyzeRoute
   '/analyze-image': typeof AnalyzeImageRoute
   '/architecture': typeof ArchitectureRoute
@@ -282,6 +319,7 @@ export interface FileRoutesByFullPath {
   '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/agent/$conversationId': typeof AgentConversationIdRoute
   '/api/agent-tool': typeof ApiAgentToolRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
@@ -291,14 +329,19 @@ export interface FileRoutesByFullPath {
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
   '/admin/': typeof AdminIndexRoute
+  '/api/agent/cancel': typeof ApiAgentCancelRoute
+  '/api/agent/chat': typeof ApiAgentChatRoute
+  '/api/agent/conversations': typeof ApiAgentConversationsRouteWithChildren
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
   '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
+  '/api/agent/conversations/$id': typeof ApiAgentConversationsIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
+  '/agent': typeof AgentRouteWithChildren
   '/analyze': typeof AnalyzeRoute
   '/analyze-image': typeof AnalyzeImageRoute
   '/architecture': typeof ArchitectureRoute
@@ -324,6 +367,7 @@ export interface FileRoutesByTo {
   '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/agent/$conversationId': typeof AgentConversationIdRoute
   '/api/agent-tool': typeof ApiAgentToolRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
@@ -333,8 +377,12 @@ export interface FileRoutesByTo {
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
   '/admin': typeof AdminIndexRoute
+  '/api/agent/cancel': typeof ApiAgentCancelRoute
+  '/api/agent/chat': typeof ApiAgentChatRoute
+  '/api/agent/conversations': typeof ApiAgentConversationsRouteWithChildren
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
   '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
+  '/api/agent/conversations/$id': typeof ApiAgentConversationsIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRoutesById {
@@ -342,6 +390,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
+  '/agent': typeof AgentRouteWithChildren
   '/analyze': typeof AnalyzeRoute
   '/analyze-image': typeof AnalyzeImageRoute
   '/architecture': typeof ArchitectureRoute
@@ -367,6 +416,7 @@ export interface FileRoutesById {
   '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/agent/$conversationId': typeof AgentConversationIdRoute
   '/api/agent-tool': typeof ApiAgentToolRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
@@ -376,8 +426,12 @@ export interface FileRoutesById {
   '/v1/verify': typeof V1VerifyRoute
   '/verify/$id': typeof VerifyIdRoute
   '/admin/': typeof AdminIndexRoute
+  '/api/agent/cancel': typeof ApiAgentCancelRoute
+  '/api/agent/chat': typeof ApiAgentChatRoute
+  '/api/agent/conversations': typeof ApiAgentConversationsRouteWithChildren
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
   '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
+  '/api/agent/conversations/$id': typeof ApiAgentConversationsIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
 export interface FileRouteTypes {
@@ -386,6 +440,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/account'
+    | '/agent'
     | '/analyze'
     | '/analyze-image'
     | '/architecture'
@@ -411,6 +466,7 @@ export interface FileRouteTypes {
     | '/use-cases'
     | '/.well-known/verifai-keys.json'
     | '/admin/leads'
+    | '/agent/$conversationId'
     | '/api/agent-tool'
     | '/api/analyze-image'
     | '/api/hf-status'
@@ -420,14 +476,19 @@ export interface FileRouteTypes {
     | '/v1/verify'
     | '/verify/$id'
     | '/admin/'
+    | '/api/agent/cancel'
+    | '/api/agent/chat'
+    | '/api/agent/conversations'
     | '/api/public/health-tick'
     | '/api/public/webhook-tick'
+    | '/api/agent/conversations/$id'
     | '/api/public/payments/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
     | '/account'
+    | '/agent'
     | '/analyze'
     | '/analyze-image'
     | '/architecture'
@@ -453,6 +514,7 @@ export interface FileRouteTypes {
     | '/use-cases'
     | '/.well-known/verifai-keys.json'
     | '/admin/leads'
+    | '/agent/$conversationId'
     | '/api/agent-tool'
     | '/api/analyze-image'
     | '/api/hf-status'
@@ -462,14 +524,19 @@ export interface FileRouteTypes {
     | '/v1/verify'
     | '/verify/$id'
     | '/admin'
+    | '/api/agent/cancel'
+    | '/api/agent/chat'
+    | '/api/agent/conversations'
     | '/api/public/health-tick'
     | '/api/public/webhook-tick'
+    | '/api/agent/conversations/$id'
     | '/api/public/payments/webhook'
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/account'
+    | '/agent'
     | '/analyze'
     | '/analyze-image'
     | '/architecture'
@@ -495,6 +562,7 @@ export interface FileRouteTypes {
     | '/use-cases'
     | '/.well-known/verifai-keys.json'
     | '/admin/leads'
+    | '/agent/$conversationId'
     | '/api/agent-tool'
     | '/api/analyze-image'
     | '/api/hf-status'
@@ -504,8 +572,12 @@ export interface FileRouteTypes {
     | '/v1/verify'
     | '/verify/$id'
     | '/admin/'
+    | '/api/agent/cancel'
+    | '/api/agent/chat'
+    | '/api/agent/conversations'
     | '/api/public/health-tick'
     | '/api/public/webhook-tick'
+    | '/api/agent/conversations/$id'
     | '/api/public/payments/webhook'
   fileRoutesById: FileRoutesById
 }
@@ -513,6 +585,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRoute
+  AgentRoute: typeof AgentRouteWithChildren
   AnalyzeRoute: typeof AnalyzeRoute
   AnalyzeImageRoute: typeof AnalyzeImageRoute
   ArchitectureRoute: typeof ArchitectureRoute
@@ -547,6 +620,9 @@ export interface RootRouteChildren {
   V1VerifyRoute: typeof V1VerifyRoute
   VerifyIdRoute: typeof VerifyIdRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  ApiAgentCancelRoute: typeof ApiAgentCancelRoute
+  ApiAgentChatRoute: typeof ApiAgentChatRoute
+  ApiAgentConversationsRoute: typeof ApiAgentConversationsRouteWithChildren
   ApiPublicHealthTickRoute: typeof ApiPublicHealthTickRoute
   ApiPublicWebhookTickRoute: typeof ApiPublicWebhookTickRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
@@ -573,6 +649,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agent': {
+      id: '/agent'
+      path: '/agent'
+      fullPath: '/agent'
+      preLoaderRoute: typeof AgentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/analyze': {
@@ -757,6 +840,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLeadsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agent/$conversationId': {
+      id: '/agent/$conversationId'
+      path: '/$conversationId'
+      fullPath: '/agent/$conversationId'
+      preLoaderRoute: typeof AgentConversationIdRouteImport
+      parentRoute: typeof AgentRoute
+    }
     '/api/agent-tool': {
       id: '/api/agent-tool'
       path: '/api/agent-tool'
@@ -813,6 +903,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/agent/cancel': {
+      id: '/api/agent/cancel'
+      path: '/api/agent/cancel'
+      fullPath: '/api/agent/cancel'
+      preLoaderRoute: typeof ApiAgentCancelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/agent/chat': {
+      id: '/api/agent/chat'
+      path: '/api/agent/chat'
+      fullPath: '/api/agent/chat'
+      preLoaderRoute: typeof ApiAgentChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/agent/conversations': {
+      id: '/api/agent/conversations'
+      path: '/api/agent/conversations'
+      fullPath: '/api/agent/conversations'
+      preLoaderRoute: typeof ApiAgentConversationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/health-tick': {
       id: '/api/public/health-tick'
       path: '/api/public/health-tick'
@@ -827,6 +938,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhookTickRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/agent/conversations/$id': {
+      id: '/api/agent/conversations/$id'
+      path: '/$id'
+      fullPath: '/api/agent/conversations/$id'
+      preLoaderRoute: typeof ApiAgentConversationsIdRouteImport
+      parentRoute: typeof ApiAgentConversationsRoute
+    }
     '/api/public/payments/webhook': {
       id: '/api/public/payments/webhook'
       path: '/api/public/payments/webhook'
@@ -837,10 +955,34 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AgentRouteChildren {
+  AgentConversationIdRoute: typeof AgentConversationIdRoute
+}
+
+const AgentRouteChildren: AgentRouteChildren = {
+  AgentConversationIdRoute: AgentConversationIdRoute,
+}
+
+const AgentRouteWithChildren = AgentRoute._addFileChildren(AgentRouteChildren)
+
+interface ApiAgentConversationsRouteChildren {
+  ApiAgentConversationsIdRoute: typeof ApiAgentConversationsIdRoute
+}
+
+const ApiAgentConversationsRouteChildren: ApiAgentConversationsRouteChildren = {
+  ApiAgentConversationsIdRoute: ApiAgentConversationsIdRoute,
+}
+
+const ApiAgentConversationsRouteWithChildren =
+  ApiAgentConversationsRoute._addFileChildren(
+    ApiAgentConversationsRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AccountRoute: AccountRoute,
+  AgentRoute: AgentRouteWithChildren,
   AnalyzeRoute: AnalyzeRoute,
   AnalyzeImageRoute: AnalyzeImageRoute,
   ArchitectureRoute: ArchitectureRoute,
@@ -875,6 +1017,9 @@ const rootRouteChildren: RootRouteChildren = {
   V1VerifyRoute: V1VerifyRoute,
   VerifyIdRoute: VerifyIdRoute,
   AdminIndexRoute: AdminIndexRoute,
+  ApiAgentCancelRoute: ApiAgentCancelRoute,
+  ApiAgentChatRoute: ApiAgentChatRoute,
+  ApiAgentConversationsRoute: ApiAgentConversationsRouteWithChildren,
   ApiPublicHealthTickRoute: ApiPublicHealthTickRoute,
   ApiPublicWebhookTickRoute: ApiPublicWebhookTickRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,

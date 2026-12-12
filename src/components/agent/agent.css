@@ -1,0 +1,57 @@
+div:has(> #main .agent-shell) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+#main:has(.agent-shell) {
+  min-height: 0;
+  display: flex;
+}
+#main:has(.agent-shell) + footer {
+  display: none;
+}
+.agent-shell {
+  font-family: var(--font-sans), var(--font-bangla);
+  background: radial-gradient(
+    ellipse at 60% 40%,
+    color-mix(in srgb, var(--primary) 5%, transparent),
+    transparent 70%
+  );
+}
+.agent-shell button:not(:disabled) {
+  cursor: pointer;
+}
+.agent-copy > * + * {
+  margin-top: 0.8em;
+}
+.agent-copy h1,
+.agent-copy h2,
+.agent-copy h3 {
+  font-weight: 650;
+  font-size: 1.1em;
+}
+.agent-copy ul,
+.agent-copy ol {
+  padding-inline-start: 1.4em;
+  list-style: revert;
+}
+.agent-copy pre {
+  white-space: pre-wrap;
+  background: var(--background);
+  padding: 1em;
+  border-radius: 12px;
+  line-height: 1.55;
+}
+.agent-copy code {
+  font-family: var(--font-mono);
+  font-size: 0.87em;
+}
+.agent-copy :not(pre) > code {
+  background: var(--muted);
+  padding: 0.16em 0.32em;
+  border-radius: 5px;
+}
+.agent-copy blockquote {
+  border-left: 3px solid var(--primary);
+  padding-left: 1em;
+}

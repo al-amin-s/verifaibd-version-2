@@ -80,6 +80,81 @@ try {
   await assert.rejects(sql("delete from agent_runs"), /permission denied/);
   await sql(`set test.uid='${a}'`);
   assert.equal(await value("(select count(*)::int from agent_runs)"), 10);
+  await sql("reset role");
+  await migration("supabase", "20261212000300");
+  const conversation = crypto.randomUUID(),
+    run = crypto.randomUUID();
+  const chat = async (user, action, runId = null, content = null) => {
+    const { rows } = await db.query("select agent_chat($1,$2,$3,$4,'bn',$5) as payload", [
+      user,
+      action,
+      conversation,
+      runId,
+      content,
+    ]);
+    return rows[0].payload;
+  };
+  await chat(a, "create");
+  assert.equal((await chat(b, "get")).code, "NOT_FOUND");
+  assert.equal((await chat(b, "delete")).code, "NOT_FOUND");
+  assert.equal((await chat(b, "begin", run, "hello")).code, "NOT_FOUND");
+  await chat(a, "begin", run, "এটা কি?");
+  assert.equal((await chat(a, "begin", run, "again")).code, "DUPLICATE");
+  assert.equal((await chat(a, "begin", crypto.randomUUID(), "again")).code, "BUSY");
+  await chat(a, "cancelled", run);
+  assert.equal((await chat(a, "succeeded", run, "late")).code, "NOT_RUNNING");
+  const r2 = crypto.randomUUID();
+  await chat(a, "begin", r2, "why?");
+  const completed = await value(
+    "agent_chat('" +
+      a +
+      "','succeeded','" +
+      conversation +
+      "','" +
+      r2 +
+      "','bn','because','receipt_summary','" +
+      b +
+      "')",
+  );
+  const toolRun = completed.toolRunId;
+  assert.ok(toolRun);
+  await sql(
+    "select claim_agent_run('" +
+      a +
+      "','" +
+      conversation +
+      "','" +
+      toolRun +
+      "','receipt_summary'); select finish_agent_run('" +
+      a +
+      "','" +
+      toolRun +
+      "','succeeded')",
+  );
+  assert.equal((await chat(a, "get")).messages.at(-1).toolStatus, "succeeded");
+  const detail = await chat(a, "get");
+  assert.deepEqual(
+    detail.messages.map((m) => m.content),
+    ["এটা কি?", "why?", "because"],
+  );
+  assert.equal(detail.messages[0].status, "cancelled");
+  assert.equal(detail.language, "bn");
+  assert.equal((await chat(a, "list")).conversations[0].title, "এটা কি?");
+  await assert.rejects(
+    chat(a, "begin", crypto.randomUUID(), "data:image/png;base64,blah"),
+    /check constraint/,
+  );
+  await sql("set role authenticated;set test.uid='" + b + "'");
+  assert.equal(await value("(select count(*)::int from agent_messages)"), 0);
+  await assert.rejects(chat(a, "get"), /permission denied/);
+  await sql("set test.uid='" + a + "'");
+  assert.equal(await value("(select count(*)::int from agent_messages)"), 3);
+  await sql("reset role");
+  await chat(a, "delete");
+  assert.equal(await value("(select count(*)::int from agent_messages)"), 0);
+  console.log(
+    "Chat ownership, message order, duplicate, cancellation, privacy, deletion and RLS passed",
+  );
   console.log("Passed migration, settlement, recovery, budget, authorization and RLS checks.");
 } finally {
   await db.close();
