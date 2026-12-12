@@ -41,6 +41,7 @@ function Workspace({ user }: { user: string }) {
     [mode, setMode] = useState<Language>(),
     [pending, setPending] = useState<Message[]>([]);
   const current = useRef<{ ctrl: AbortController; turn: Turn } | null>(null);
+  const [attachment, attach] = useState<{ id: string; file: File }>();
   const busy = pending.length > 0;
   const list = useQuery<{ conversations: Conversation[] }>({
     queryKey: ["chats", user],
@@ -94,6 +95,7 @@ function Workspace({ user }: { user: string }) {
     setDraft("");
   }, [id]);
   function choose(next?: string) {
+    attach(undefined);
     if (busy) return;
     setOpen(false);
     setError("");
@@ -144,15 +146,17 @@ function Workspace({ user }: { user: string }) {
       refresh();
     }
   }
-  async function send(text: string, repeat?: Turn) {
+  async function send(text: string, repeat?: Turn, file?: File) {
     if (!user || current.current || disabled) return;
-    const turn = repeat ?? {
+    const turn: Turn = repeat ?? {
+      attachmentKind: file ? (file.type.startsWith("image/") ? "image" : "video") : undefined,
       message: text,
       conversationId: id ?? crypto.randomUUID(),
       language,
       runId: crypto.randomUUID(),
     };
     const { conversationId, runId } = turn;
+    attach(file ? { id: runId, file } : undefined);
     const ctrl = new AbortController();
     current.current = { ctrl, turn };
     setError("");
@@ -342,6 +346,8 @@ function Workspace({ user }: { user: string }) {
           <MessageList
             key={id}
             messages={shown}
+            attachment={attachment}
+            release={(run) => attach((old) => (old?.id === run ? undefined : old))}
             user={user}
             id={id ?? ""}
             regenerate={(text) => void send(text)}
@@ -455,7 +461,7 @@ function Workspace({ user }: { user: string }) {
           key={id ?? "new"}
           busy={busy}
           disabled={!user || disabled || frozen}
-          submit={(s) => void send(s)}
+          submit={(s, file) => void send(s, undefined, file)}
           stop={() => void stop()}
           draft={draft}
           setDraft={setDraft}

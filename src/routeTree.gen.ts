@@ -51,6 +51,7 @@ import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 import { Route as ApiAgentCancelRouteImport } from './routes/api/agent/cancel'
 import { Route as ApiAgentChatRouteImport } from './routes/api/agent/chat'
 import { Route as ApiAgentConversationsRouteImport } from './routes/api/agent/conversations'
+import { Route as ApiAgentVerificationRouteImport } from './routes/api/agent/verification'
 import { Route as ApiPublicHealthTickRouteImport } from './routes/api/public/health-tick'
 import { Route as ApiPublicWebhookTickRouteImport } from './routes/api/public/webhook-tick'
 import { Route as ApiAgentConversationsIdRouteImport } from './routes/api/agent/conversations.$id'
@@ -267,6 +268,11 @@ const ApiAgentConversationsRoute = ApiAgentConversationsRouteImport.update({
   path: '/api/agent/conversations',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAgentVerificationRoute = ApiAgentVerificationRouteImport.update({
+  id: '/api/agent/verification',
+  path: '/api/agent/verification',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHealthTickRoute = ApiPublicHealthTickRouteImport.update({
   id: '/api/public/health-tick',
   path: '/api/public/health-tick',
@@ -332,6 +338,7 @@ export interface FileRoutesByFullPath {
   '/api/agent/cancel': typeof ApiAgentCancelRoute
   '/api/agent/chat': typeof ApiAgentChatRoute
   '/api/agent/conversations': typeof ApiAgentConversationsRouteWithChildren
+  '/api/agent/verification': typeof ApiAgentVerificationRoute
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
   '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
   '/api/agent/conversations/$id': typeof ApiAgentConversationsIdRoute
@@ -380,6 +387,7 @@ export interface FileRoutesByTo {
   '/api/agent/cancel': typeof ApiAgentCancelRoute
   '/api/agent/chat': typeof ApiAgentChatRoute
   '/api/agent/conversations': typeof ApiAgentConversationsRouteWithChildren
+  '/api/agent/verification': typeof ApiAgentVerificationRoute
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
   '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
   '/api/agent/conversations/$id': typeof ApiAgentConversationsIdRoute
@@ -429,6 +437,7 @@ export interface FileRoutesById {
   '/api/agent/cancel': typeof ApiAgentCancelRoute
   '/api/agent/chat': typeof ApiAgentChatRoute
   '/api/agent/conversations': typeof ApiAgentConversationsRouteWithChildren
+  '/api/agent/verification': typeof ApiAgentVerificationRoute
   '/api/public/health-tick': typeof ApiPublicHealthTickRoute
   '/api/public/webhook-tick': typeof ApiPublicWebhookTickRoute
   '/api/agent/conversations/$id': typeof ApiAgentConversationsIdRoute
@@ -479,6 +488,7 @@ export interface FileRouteTypes {
     | '/api/agent/cancel'
     | '/api/agent/chat'
     | '/api/agent/conversations'
+    | '/api/agent/verification'
     | '/api/public/health-tick'
     | '/api/public/webhook-tick'
     | '/api/agent/conversations/$id'
@@ -527,6 +537,7 @@ export interface FileRouteTypes {
     | '/api/agent/cancel'
     | '/api/agent/chat'
     | '/api/agent/conversations'
+    | '/api/agent/verification'
     | '/api/public/health-tick'
     | '/api/public/webhook-tick'
     | '/api/agent/conversations/$id'
@@ -575,6 +586,7 @@ export interface FileRouteTypes {
     | '/api/agent/cancel'
     | '/api/agent/chat'
     | '/api/agent/conversations'
+    | '/api/agent/verification'
     | '/api/public/health-tick'
     | '/api/public/webhook-tick'
     | '/api/agent/conversations/$id'
@@ -623,6 +635,7 @@ export interface RootRouteChildren {
   ApiAgentCancelRoute: typeof ApiAgentCancelRoute
   ApiAgentChatRoute: typeof ApiAgentChatRoute
   ApiAgentConversationsRoute: typeof ApiAgentConversationsRouteWithChildren
+  ApiAgentVerificationRoute: typeof ApiAgentVerificationRoute
   ApiPublicHealthTickRoute: typeof ApiPublicHealthTickRoute
   ApiPublicWebhookTickRoute: typeof ApiPublicWebhookTickRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
@@ -924,6 +937,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAgentConversationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/agent/verification': {
+      id: '/api/agent/verification'
+      path: '/api/agent/verification'
+      fullPath: '/api/agent/verification'
+      preLoaderRoute: typeof ApiAgentVerificationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/health-tick': {
       id: '/api/public/health-tick'
       path: '/api/public/health-tick'
@@ -1020,6 +1040,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAgentCancelRoute: ApiAgentCancelRoute,
   ApiAgentChatRoute: ApiAgentChatRoute,
   ApiAgentConversationsRoute: ApiAgentConversationsRouteWithChildren,
+  ApiAgentVerificationRoute: ApiAgentVerificationRoute,
   ApiPublicHealthTickRoute: ApiPublicHealthTickRoute,
   ApiPublicWebhookTickRoute: ApiPublicWebhookTickRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,

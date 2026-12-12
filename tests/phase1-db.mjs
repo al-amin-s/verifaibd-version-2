@@ -150,6 +150,96 @@ try {
   await sql("set test.uid='" + a + "'");
   assert.equal(await value("(select count(*)::int from agent_messages)"), 3);
   await sql("reset role");
+  await migration("supabase", "20261212000400");
+  const propose = async (tool = "analyze_media") => {
+    const id = crypto.randomUUID();
+    await chat(a, "begin", id, "test");
+    return (
+      await value(
+        `agent_chat('${a}','succeeded','${conversation}','${id}','bn','review','${tool}::5:bn')`,
+      )
+    ).toolRunId;
+  };
+  const action = async (id, verb, input = {}, owner = a) =>
+    (
+      await db.query("select agent_verify($1,$2,$3,$4,$5) as result", [
+        owner,
+        conversation,
+        id,
+        verb,
+        JSON.stringify(input),
+      ])
+    ).rows[0].result;
+  const request = async (char, cost = 2) => {
+    const id = await propose();
+    const info = { hash: char.repeat(64), mime: "video/mp4", seconds: 3, bytes: 802, cost };
+    const q = await action(id, "quote", info);
+    return { id, approval: { ...info, quote: q.quote_id, language: "bn", consent: true } };
+  };
+  const { id, approval } = await request("a");
+  for (const change of [
+    { cost: 1 },
+    { hash: "c".repeat(64) },
+    { consent: false },
+    { quote: crypto.randomUUID() },
+  ])
+    await assert.rejects(action(id, "approve", { ...approval, ...change }), /REQUOTE/);
+  await assert.rejects(action(id, "approve", approval, b), /NOT_FOUND/);
+  assert.equal(await balance(), 8);
+  const start = await action(id, "approve", approval);
+  assert.equal(start.claimed, true);
+  assert.equal((await action(id, "approve", approval)).claimed, false);
+  assert.equal((await action(id, "cancel")).state, "processing");
+  await assert.rejects(chat(a, "delete"), /ACTIVE_JOB/);
+  assert.equal(await balance(), 6);
+  const rid = crypto.randomUUID();
+  const commit = (hash) =>
+    sql(`insert into verification_receipts(id,user_id,reservation_key,consent_id,media_sha256,verdict,score,model_version,signature,key_id,signed_payload)
+     values('${rid}','${a}','${start.reservation}','${start.approval_id}','${hash}','UNCERTAIN',0.55,'m','s','k','p')`);
+  await assert.rejects(commit("incorrect"), /INVALID_APPROVAL/);
+  await commit(approval.hash);
+  assert.equal((await action(id, "fail")).state, "completed");
+  assert.equal((await action(id, "recover")).receipt, rid);
+  assert.equal(await balance(), 6);
+  const follow = await propose("export_report");
+  assert.equal(await value(`agent_report_ref('${a}','${conversation}','${follow}',null)`), rid);
+  await assert.rejects(
+    value(`agent_report_ref('${b}','${conversation}','${follow}','${rid}')`),
+    /NOT_FOUND/,
+  );
+  const declined = await request("b");
+  assert.equal((await action(declined.id, "cancel")).state, "cancelled");
+  assert.equal((await action(declined.id, "approve", declined.approval)).claimed, false);
+  const costly = await request("c", 100);
+  await assert.rejects(action(costly.id, "approve", costly.approval), /INSUFFICIENT/);
+  const stale = await request("d");
+  const backdate = (id, col) =>
+    sql(
+      `alter table agent_verifications disable trigger guard_job; update agent_verifications set ${col}=now()-interval '2 hours' where id='${id}';alter table agent_verifications enable trigger guard_job`,
+    );
+  await backdate(stale.id, "expires");
+  await assert.rejects(action(stale.id, "approve", stale.approval), /REQUOTE/);
+  const interrupted = await request("e");
+  await action(interrupted.id, "approve", interrupted.approval);
+  await backdate(interrupted.id, "updated_at");
+  await sql("select recover_agent_verifications()");
+  assert.equal((await action(interrupted.id, "recover")).state, "refunded");
+  const failed = await request("f");
+  await action(failed.id, "approve", failed.approval);
+  await sql(
+    "alter table credit_ledger add constraint simulate_failure check(reason<>'refund') not valid",
+  );
+  assert.equal((await action(failed.id, "fail", { error: "TIMEOUT" })).state, "refund_pending");
+  await sql("alter table credit_ledger drop constraint simulate_failure");
+  assert.equal((await action(failed.id, "recover")).state, "refunded");
+  assert.equal(await balance(), 6);
+  await sql("set role authenticated");
+  await assert.rejects(action(id, "recover"), /permission denied/);
+  await assert.rejects(sql("select * from agent_verifications"), /permission denied/);
+  await sql("reset role");
+  console.log(
+    "Approval, scope, context, atomic settlement, worker recovery and refund reconciliation passed",
+  );
   await chat(a, "delete");
   assert.equal(await value("(select count(*)::int from agent_messages)"), 0);
   console.log(

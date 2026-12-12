@@ -14,7 +14,7 @@ export function AgentComposer({
 }: {
   busy: boolean;
   disabled: boolean;
-  submit: (message: string) => void;
+  submit: (message: string, file?: File) => void;
   stop: () => void;
   draft: string;
   setDraft: (v: string) => void;
@@ -70,7 +70,8 @@ export function AgentComposer({
         ),
       );
     setError("");
-    submit(draft.trim());
+    submit(draft.trim(), file);
+    setFile(undefined);
   }
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-3 pt-2 md:px-6">
@@ -110,8 +111,8 @@ export function AgentComposer({
               </p>
               <p className="text-muted-foreground">
                 {L(
-                  "Local preview only · No upload or detection",
-                  "শুধু প্রিভিউ · আপলোড বা বিশ্লেষণ হবে না",
+                  "Local until you request a quote. Images use a generated video clip.",
+                  "খরচ জানতে চাইলে আপলোড হবে। ছবি থেকে ভিডিও তৈরি হবে।",
                 )}
               </p>
             </div>
@@ -186,8 +187,8 @@ export function AgentComposer({
       <p className="mt-2 flex justify-center gap-1.5 text-center text-xs text-muted-foreground">
         <LockKeyhole size={13} className="shrink-0" />
         {L(
-          "Only text is sent. Files stay on this device.",
-          "শুধু লেখা পাঠানো হয়। ফাইল এই ডিভাইসেই থাকে।",
+          "Chat sends text. Upload separately to check the price.",
+          "চ্যাটে শুধু লেখা যায়। খরচ জানতে আলাদাভাবে আপলোড করুন।",
         )}
       </p>
     </div>

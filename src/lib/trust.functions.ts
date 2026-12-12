@@ -12,7 +12,11 @@ export const recordConsent = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin
       .from("consent_records")
-      .insert({ purpose: CONSENT_PURPOSE, retention_text: CONSENT_RETENTION, language: data.language })
+      .insert({
+        purpose: CONSENT_PURPOSE,
+        retention_text: CONSENT_RETENTION,
+        language: data.language,
+      })
       .select("id,created_at")
       .single();
     if (error) throw new Error("Could not record consent");
@@ -25,14 +29,40 @@ export const getReceipt = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: r } = await supabaseAdmin
       .from("verification_receipts")
-      .select("id,media_sha256,verdict,score,model_version,created_at,signature,key_id,signed_payload,consent_at,analyzed_at,media_deleted_at,signed_at,source,report")
+      .select(
+        "user_id,consent_id,id,media_sha256,verdict,score,model_version,created_at,signature,key_id,signed_payload,consent_at,analyzed_at,media_deleted_at,signed_at,source,report",
+      )
       .eq("id", data.id)
       .maybeSingle();
-    return r ?? null;
+    if (!r) return null;
+    const { user_id, consent_id, ...receipt } = r;
+    if (consent_id) {
+      const { data: consent, error } = await supabaseAdmin
+        .from("consent_records")
+        .select("purpose")
+        .eq("id", consent_id)
+        .maybeSingle();
+      if (error) return null;
+      if (consent?.purpose === "Analyze one clip with Hugging Face") {
+        const { getRequest } = await import("@tanstack/react-start/server");
+        const token = getRequest()
+          .headers.get("authorization")
+          ?.match(/^Bearer (.+)$/)?.[1];
+        if (
+          !token ||
+          !user_id ||
+          (await supabaseAdmin.auth.getUser(token)).data.user?.id !== user_id
+        )
+          return null;
+      }
+    }
+    return receipt;
   });
 
 export const deleteReceipt = createServerFn({ method: "POST" })
-  .validator((d: { id: string; token: string }) => z.object({ id: z.string().uuid(), token: z.string().min(10).max(100) }).parse(d))
+  .validator((d: { id: string; token: string }) =>
+    z.object({ id: z.string().uuid(), token: z.string().min(10).max(100) }).parse(d),
+  )
   .handler(async ({ data }) => {
     const { sha256Hex } = await import("./receiptCrypto");
     const hash = await sha256Hex(new TextEncoder().encode(data.token));
@@ -65,9 +95,12 @@ export const createApiKey = createServerFn({ method: "POST" })
     const { sha256Hex, b64url } = await import("./receiptCrypto");
     const raw = `vfai_live_${b64url(crypto.getRandomValues(new Uint8Array(24)))}`;
     const hash = await sha256Hex(new TextEncoder().encode(raw));
-    const { error } = await context.supabase
-      .from("api_keys")
-      .insert({ user_id: context.userId, name: data.name, key_prefix: raw.slice(0, 14), key_hash: hash });
+    const { error } = await context.supabase.from("api_keys").insert({
+      user_id: context.userId,
+      name: data.name,
+      key_prefix: raw.slice(0, 14),
+      key_hash: hash,
+    });
     if (error) throw new Error("Could not create key");
     return { key: raw };
   });
@@ -86,12 +119,19 @@ export const revokeApiKey = createServerFn({ method: "POST" })
 
 export const submitFeedback = createServerFn({ method: "POST" })
   .validator((d: { id: string; answer: string }) =>
-    z.object({ id: z.string().uuid(), answer: z.enum(["yes", "no", "not_sure"]) }).parse(d))
+    z.object({ id: z.string().uuid(), answer: z.enum(["yes", "no", "not_sure"]) }).parse(d),
+  )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: r } = await supabaseAdmin.from("verification_receipts").select("id").eq("id", data.id).maybeSingle();
+    const { data: r } = await supabaseAdmin
+      .from("verification_receipts")
+      .select("id")
+      .eq("id", data.id)
+      .maybeSingle();
     if (!r) throw new Error("Report not found");
-    const { error } = await supabaseAdmin.from("report_feedback").insert({ receipt_id: data.id, answer: data.answer });
+    const { error } = await supabaseAdmin
+      .from("report_feedback")
+      .insert({ receipt_id: data.id, answer: data.answer });
     if (error) throw new Error("Could not save feedback");
     return { ok: true };
   });

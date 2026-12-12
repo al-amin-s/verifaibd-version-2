@@ -1,3 +1,4 @@
+import { VerificationCard } from "./VerificationCard";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import { Copy, Check, RefreshCw, Sparkles, ArrowDown } from "lucide-react";
@@ -7,12 +8,16 @@ import { useLabel } from "./client";
 
 export function MessageList({
   messages,
+  attachment,
+  release,
   user,
   id,
   regenerate,
   busy,
 }: {
   messages: Message[];
+  release: (run: string) => void;
+  attachment?: { id: string; file: File };
   user: string;
   id: string;
   regenerate: (text: string) => void;
@@ -76,7 +81,19 @@ export function MessageList({
                       )}
                     </div>
                   )}
-                  {m.tool && <ToolExecutionCard user={user} conversationId={id} message={m} />}
+                  {m.tool?.includes(":") && m.toolRunId ? (
+                    <VerificationCard
+                      key={m.toolRunId}
+                      user={user}
+                      conversation={id}
+                      proposalId={m.toolRunId}
+                      tool={m.tool}
+                      release={() => release(m.runId)}
+                      file={attachment?.id === m.runId ? attachment.file : undefined}
+                    />
+                  ) : (
+                    m.tool && <ToolExecutionCard user={user} conversationId={id} message={m} />
+                  )}
                 </div>
                 {mine && m.status && ["cancelled", "failed", "timeout"].includes(m.status) && (
                   <span className="mt-1 text-xs text-muted-foreground">

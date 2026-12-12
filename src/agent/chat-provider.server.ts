@@ -1,8 +1,10 @@
+import { definitions } from "./verification";
 import { z } from "zod";
 import { events, proposal } from "./chat";
 import type { Provider, ToolRequest } from "./provider.server";
 
 const tools = [
+  ...definitions,
   {
     name: "receipt_summary",
     description: "Propose reading the user's receipt fields",

@@ -2,31 +2,54 @@
 // The media file is held in memory only and dropped in a finally block;
 // only its SHA-256, verdict, score, model version and timestamps are stored.
 import { classifyViaSpace, generateBilingualExplanation, HF_MODEL } from "./pipeline.server";
-import { canonicalPayload, sha256Hex, b64url } from "./receiptCrypto";
+import { canonicalPayload, verifySignature, sha256Hex, b64url } from "./receiptCrypto";
 import { receiptVerdict } from "./apiLimits";
 import { reportMetadata, normalizeSpaceOutput, verdictFor, type Report } from "./report";
 
-const PKCS8_PREFIX = new Uint8Array([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20]);
+const PKCS8_PREFIX = new Uint8Array([
+  0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20,
+]);
 
 async function getKeys() {
   const seedSecret = process.env.RECEIPT_SIGNING_SEED;
   if (!seedSecret) throw new Error("RECEIPT_SIGNING_SEED not configured");
-  const seed = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(seedSecret)));
+  const seed = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(seedSecret)),
+  );
   const pkcs8 = new Uint8Array(PKCS8_PREFIX.length + 32);
   pkcs8.set(PKCS8_PREFIX);
   pkcs8.set(seed, PKCS8_PREFIX.length);
-  const privateKey = await crypto.subtle.importKey("pkcs8", pkcs8, { name: "Ed25519" }, true, ["sign"]);
+  const privateKey = await crypto.subtle.importKey("pkcs8", pkcs8, { name: "Ed25519" }, true, [
+    "sign",
+  ]);
   const jwk = (await crypto.subtle.exportKey("jwk", privateKey)) as JsonWebKey;
   const x = jwk.x;
   if (!x) throw new Error("Signing public key unavailable");
   const kidHash = await sha256Hex(new TextEncoder().encode(x));
   const keyId = `vfai-ed25519-${kidHash.slice(0, 12)}`;
-  return { privateKey, publicJwk: { kty: "OKP", crv: "Ed25519", x, kid: keyId, alg: "EdDSA", use: "sig" }, keyId };
+  return {
+    privateKey,
+    publicJwk: { kty: "OKP", crv: "Ed25519", x, kid: keyId, alg: "EdDSA", use: "sig" },
+    keyId,
+  };
 }
 
 export async function publicKeySet() {
   const { publicJwk } = await getKeys();
-  return { keys: [publicJwk] };
+  const history: (typeof publicJwk)[] = JSON.parse(
+    process.env.RECEIPT_PREVIOUS_PUBLIC_KEYS || "[]",
+  );
+  return {
+    keys: [
+      publicJwk,
+      ...history
+        .filter(
+          (k) =>
+            typeof k.kid === "string" && typeof k.x === "string" && /^[A-Za-z0-9_-]{43}$/.test(k.x),
+        )
+        .map((k) => ({ ...publicJwk, kid: k.kid, x: k.x })),
+    ],
+  };
 }
 
 export type VerifyOutcome = {
@@ -43,6 +66,7 @@ export type VerifyOutcome = {
 
 export async function runVerification(opts: {
   file: File;
+  expectedHash?: string;
   reservationKey?: string;
   consentId?: string | null;
   consentAt?: string | null;
@@ -60,8 +84,9 @@ export async function runVerification(opts: {
   let processingMs = 0;
   try {
     mediaSha = await sha256Hex(new Uint8Array(await file.arrayBuffer()));
+    if (opts.expectedHash && mediaSha !== opts.expectedHash) throw Error("SIGNATURE");
     const t0 = Date.now();
-    spaceResult = await classifyViaSpace(file);
+    spaceResult = await classifyViaSpace(file, !!opts.expectedHash);
     processingMs = Date.now() - t0;
     analyzedAt = new Date().toISOString();
   } finally {
@@ -75,15 +100,31 @@ export async function runVerification(opts: {
   const verdict = receiptVerdict(fake);
   const score = Number(fake.toFixed(4));
 
-  const normalized: Report = normalizeSpaceOutput(spaceResult.raw, HF_MODEL) ?? { verdict: verdictFor(fake), score, model_version: HF_MODEL };
+  const normalized: Report = normalizeSpaceOutput(spaceResult.raw, HF_MODEL) ?? {
+    verdict: verdictFor(fake),
+    score,
+    model_version: HF_MODEL,
+  };
   const report = reportMetadata(normalized, HF_MODEL);
   report.processing_ms = processingMs;
 
-  const { privateKey, keyId } = await getKeys();
+  const { privateKey, keyId, publicJwk } = await getKeys();
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
-  const payload = canonicalPayload({ id, media_sha256: mediaSha, verdict, score, model_version: HF_MODEL, created_at: createdAt, key_id: keyId });
-  const sig = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, privateKey, new TextEncoder().encode(payload)));
+  const payload = canonicalPayload({
+    id,
+    media_sha256: mediaSha,
+    verdict,
+    score,
+    model_version: HF_MODEL,
+    created_at: createdAt,
+    key_id: keyId,
+  });
+  const sig = new Uint8Array(
+    await crypto.subtle.sign({ name: "Ed25519" }, privateKey, new TextEncoder().encode(payload)),
+  );
+  if (opts.expectedHash && !(await verifySignature(payload, b64url(sig), publicJwk.x)))
+    throw Error("SIGNATURE");
   const signedAt = new Date().toISOString();
 
   let deleteToken: string | undefined;
@@ -129,11 +170,24 @@ export async function runVerification(opts: {
     model_version: HF_MODEL,
     fake_percent: Math.round(fake * 1000) / 10,
     real_percent: Math.round((1 - fake) * 1000) / 10,
-    raw_hf: { model: HF_MODEL, raw: spaceResult.raw, label: verdict, confidences: [{ label: "FAKE", confidence: fake }, { label: "REAL", confidence: 1 - fake }] },
+    raw_hf: {
+      model: HF_MODEL,
+      raw: spaceResult.raw,
+      label: verdict,
+      confidences: [
+        { label: "FAKE", confidence: fake },
+        { label: "REAL", confidence: 1 - fake },
+      ],
+    },
     receipt_id: id,
     report,
     delete_token: deleteToken,
-    ledger: { consent_at: opts.consentAt ?? null, analyzed_at: analyzedAt, media_deleted_at: deletedAt, signed_at: signedAt },
+    ledger: {
+      consent_at: opts.consentAt ?? null,
+      analyzed_at: analyzedAt,
+      media_deleted_at: deletedAt,
+      signed_at: signedAt,
+    },
   };
 
   let report_explanation: { en: string; bn: string } | null = null;
@@ -141,16 +195,30 @@ export async function runVerification(opts: {
     const key = process.env.LOVABLE_API_KEY;
     if (key) {
       try {
-        const ai = await generateBilingualExplanation({
-          trust_score: analysis.trust_score as number,
-          fake_probability: score,
-          real_probability: 1 - score,
-          verdict: report.verdict === "uncertain" ? "Uncertain" : report.verdict === "fake" ? "Likely Fake" : "Likely Real",
-          verdict_bn: report.verdict === "uncertain" ? "অনিশ্চিত" : report.verdict === "fake" ? "সম্ভবত ভুয়া" : "সম্ভবত আসল",
-          verdict_label: binary,
-          confidence: analysis.confidence as number,
-          model_version: HF_MODEL,
-        }, key, report);
+        const ai = await generateBilingualExplanation(
+          {
+            trust_score: analysis.trust_score as number,
+            fake_probability: score,
+            real_probability: 1 - score,
+            verdict:
+              report.verdict === "uncertain"
+                ? "Uncertain"
+                : report.verdict === "fake"
+                  ? "Likely Fake"
+                  : "Likely Real",
+            verdict_bn:
+              report.verdict === "uncertain"
+                ? "অনিশ্চিত"
+                : report.verdict === "fake"
+                  ? "সম্ভবত ভুয়া"
+                  : "সম্ভবত আসল",
+            verdict_label: binary,
+            confidence: analysis.confidence as number,
+            model_version: HF_MODEL,
+          },
+          key,
+          report,
+        );
         analysis.explanation_en = ai.en;
         analysis.explanation_bn = ai.bn;
         analysis.risk_factors = ai.risk_factors;
@@ -162,8 +230,21 @@ export async function runVerification(opts: {
   }
 
   if (report_explanation) {
-    await supabaseAdmin.from("verification_receipts").update({ report: { ...report, explanation: report_explanation } as never }).eq("id", id);
+    await supabaseAdmin
+      .from("verification_receipts")
+      .update({ report: { ...report, explanation: report_explanation } as never })
+      .eq("id", id);
   }
 
-  return { proof: { signed_payload: payload, signature: b64url(sig) }, receipt_id: id, verdict, score, model_version: HF_MODEL, media_sha256: mediaSha, created_at: createdAt, delete_token: deleteToken, analysis };
+  return {
+    proof: { signed_payload: payload, signature: b64url(sig) },
+    receipt_id: id,
+    verdict,
+    score,
+    model_version: HF_MODEL,
+    media_sha256: mediaSha,
+    created_at: createdAt,
+    delete_token: deleteToken,
+    analysis,
+  };
 }

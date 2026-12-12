@@ -21,9 +21,9 @@ export async function api(
     method,
     headers: {
       Authorization: "Bearer " + session.access_token,
-      "Content-Type": "application/json",
+      "Content-Type": input instanceof File ? input.type : "application/json",
     },
-    body: input ? JSON.stringify(input) : undefined,
+    body: input instanceof File ? input : input ? JSON.stringify(input) : undefined,
     signal,
     cache: "no-store",
   });

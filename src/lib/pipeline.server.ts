@@ -14,13 +14,13 @@ function authHeader(): Record<string, string> {
   return raw.startsWith("hf_") ? { Authorization: `Bearer ${raw}` } : {};
 }
 
-
 // ----- Gradio Space client: /upload then /run/predict -----
 // ----- Gradio v6 Space client: /gradio_api/upload + /gradio_api/call/predict -----
 // The Space exposes a single named endpoint `/predict` that accepts a video
 // (FileData) and returns a string verdict.
 export async function classifyViaSpace(
   file: File,
+  singleSubmission = false,
 ): Promise<{ fake: number; real: number; raw: unknown }> {
   const auth = authHeader();
   const configRes = await fetchWithRetry(`${HF_SPACE_BASE}/config`, { headers: auth });
@@ -38,14 +38,20 @@ export async function classifyViaSpace(
     body: uploadForm,
   });
 
-  if (uploadRes.status === 503 || uploadRes.status === 504) throw new Error("HF_LOADING:Space is waking up");
-  if (uploadRes.status === 401 || uploadRes.status === 403) throw new Error("HF_AUTH:Hugging Face Space rejected HF_API_TOKEN.");
+  if (uploadRes.status === 503 || uploadRes.status === 504)
+    throw new Error("HF_LOADING:Space is waking up");
+  if (uploadRes.status === 401 || uploadRes.status === 403)
+    throw new Error("HF_AUTH:Hugging Face Space rejected HF_API_TOKEN.");
   if (!uploadRes.ok) {
     const t = await uploadRes.text().catch(() => "");
-    throw new Error(`HF_UNAVAILABLE:Upload to HF Space failed (${uploadRes.status}): ${t.slice(0, 200)}`);
+    throw new Error(
+      `HF_UNAVAILABLE:Upload to HF Space failed (${uploadRes.status}): ${t.slice(0, 200)}`,
+    );
   }
   const uploadedPaths = (await uploadRes.json().catch(() => null)) as unknown;
-  const uploadedPath = Array.isArray(uploadedPaths) ? (uploadedPaths[0] as string) : (uploadedPaths as string);
+  const uploadedPath = Array.isArray(uploadedPaths)
+    ? (uploadedPaths[0] as string)
+    : (uploadedPaths as string);
   if (!uploadedPath || typeof uploadedPath !== "string") {
     throw new Error(`HF_UNAVAILABLE:Unexpected upload response from HF Space`);
   }
@@ -58,31 +64,44 @@ export async function classifyViaSpace(
     meta: { _type: "gradio.FileData" },
   };
 
-  const callRes = await fetchWithRetry(`${HF_SPACE_BASE}/gradio_api/call/${contract.endpoint}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json", ...auth },
-    // The Space input is a Gradio Video component: { video: FileData, subtitles: null }.
-    body: JSON.stringify({ data: spaceRequestData(fileDescriptor, contract.inputType) }),
-  });
+  const callRes = await fetchWithRetry(
+    `${HF_SPACE_BASE}/gradio_api/call/${contract.endpoint}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...auth },
+      // The Space input is a Gradio Video component: { video: FileData, subtitles: null }.
+      body: JSON.stringify({ data: spaceRequestData(fileDescriptor, contract.inputType) }),
+    },
+    singleSubmission ? 1 : 3,
+  );
 
-  if (callRes.status === 503 || callRes.status === 504) throw new Error("HF_LOADING:Space is waking up");
-  if (callRes.status === 401 || callRes.status === 403) throw new Error("HF_AUTH:Hugging Face Space rejected HF_API_TOKEN.");
+  if (callRes.status === 503 || callRes.status === 504)
+    throw new Error("HF_LOADING:Space is waking up");
+  if (callRes.status === 401 || callRes.status === 403)
+    throw new Error("HF_AUTH:Hugging Face Space rejected HF_API_TOKEN.");
   if (!callRes.ok) {
     const t = await callRes.text().catch(() => "");
-    throw new Error(`HF_UNAVAILABLE:HF Space call/predict failed (${callRes.status}): ${t.slice(0, 200)}`);
+    throw new Error(
+      `HF_UNAVAILABLE:HF Space call/predict failed (${callRes.status}): ${t.slice(0, 200)}`,
+    );
   }
   const callJson = (await callRes.json().catch(() => null)) as { event_id?: string } | null;
   const eventId = callJson?.event_id;
   if (!eventId) throw new Error("HF_UNAVAILABLE:HF Space did not return an event_id");
 
   // STEP 3: GET /gradio_api/call/predict/{event_id} (SSE) — read until "complete"
-  const streamRes = await fetchWithRetry(`${HF_SPACE_BASE}/gradio_api/call/${contract.endpoint}/${eventId}`, {
-    method: "GET",
-    headers: { Accept: "text/event-stream", ...auth },
-  });
+  const streamRes = await fetchWithRetry(
+    `${HF_SPACE_BASE}/gradio_api/call/${contract.endpoint}/${eventId}`,
+    {
+      method: "GET",
+      headers: { Accept: "text/event-stream", ...auth },
+    },
+  );
   if (!streamRes.ok || !streamRes.body) {
     const t = await streamRes.text().catch(() => "");
-    throw new Error(`HF_UNAVAILABLE:HF Space stream failed (${streamRes.status}): ${t.slice(0, 200)}`);
+    throw new Error(
+      `HF_UNAVAILABLE:HF Space stream failed (${streamRes.status}): ${t.slice(0, 200)}`,
+    );
   }
 
   const text = await streamRes.text();
@@ -95,7 +114,11 @@ export async function classifyViaSpace(
     const dataLine = /data:\s*(.*)/.exec(block)?.[1];
     if (!ev || !dataLine) continue;
     if (ev === "complete") {
-      try { result = JSON.parse(dataLine); } catch { result = dataLine; }
+      try {
+        result = JSON.parse(dataLine);
+      } catch {
+        result = dataLine;
+      }
     } else if (ev === "error") {
       errored = dataLine;
     }
@@ -106,7 +129,6 @@ export async function classifyViaSpace(
   return parseSpacePrediction(Array.isArray(result) ? result : [result]);
 }
 
-
 async function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Promise<Response> {
   let lastErr: unknown;
   for (let i = 0; i < attempts; i++) {
@@ -116,7 +138,10 @@ async function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Pro
       const res = await fetch(url, { ...init, signal: ctrl.signal });
       clearTimeout(timer);
       // Retry only on transient upstream errors.
-      if ((res.status === 503 || res.status === 504 || (res.status >= 520 && res.status < 600)) && i < attempts - 1) {
+      if (
+        (res.status === 503 || res.status === 504 || (res.status >= 520 && res.status < 600)) &&
+        i < attempts - 1
+      ) {
         await new Promise((r) => setTimeout(r, 3000 + i * 2000));
         continue;
       }
@@ -155,27 +180,35 @@ export type ModelResult = {
 
 function fallbackRiskFactors(m: ModelResult): RiskFactor[] {
   const fp = m.fake_probability;
-  if (fp > 0.7) return [{
-    severity: "HIGH",
-    label_en: "High manipulation probability detected",
-    label_bn: "উচ্চ ম্যানিপুলেশন সম্ভাবনা শনাক্ত",
-    detail_en: `Model detected ${(fp * 100).toFixed(1)}% probability of synthetic generation.`,
-    detail_bn: `মডেল ${(fp * 100).toFixed(1)}% সম্ভাবনায় কৃত্রিম তৈরি শনাক্ত করেছে।`,
-  }];
-  if (fp > 0.4) return [{
-    severity: "MED",
-    label_en: "Uncertain — mixed signals",
-    label_bn: "অনিশ্চিত — মিশ্র সংকেত",
-    detail_en: "Model is not confident either way. Human review recommended.",
-    detail_bn: "মডেল নিশ্চিত নয়। মানুষের পর্যালোচনা প্রয়োজন।",
-  }];
-  return [{
-    severity: "SAFE",
-    label_en: "Natural facial geometry detected",
-    label_bn: "স্বাভাবিক মুখমণ্ডলের জ্যামিতি",
-    detail_en: "Frame patterns appear consistent with authentic recording.",
-    detail_bn: "ফ্রেম প্যাটার্ন আসল রেকর্ডিংয়ের সাথে সামঞ্জস্যপূর্ণ।",
-  }];
+  if (fp > 0.7)
+    return [
+      {
+        severity: "HIGH",
+        label_en: "High manipulation probability detected",
+        label_bn: "উচ্চ ম্যানিপুলেশন সম্ভাবনা শনাক্ত",
+        detail_en: `Model detected ${(fp * 100).toFixed(1)}% probability of synthetic generation.`,
+        detail_bn: `মডেল ${(fp * 100).toFixed(1)}% সম্ভাবনায় কৃত্রিম তৈরি শনাক্ত করেছে।`,
+      },
+    ];
+  if (fp > 0.4)
+    return [
+      {
+        severity: "MED",
+        label_en: "Uncertain — mixed signals",
+        label_bn: "অনিশ্চিত — মিশ্র সংকেত",
+        detail_en: "Model is not confident either way. Human review recommended.",
+        detail_bn: "মডেল নিশ্চিত নয়। মানুষের পর্যালোচনা প্রয়োজন।",
+      },
+    ];
+  return [
+    {
+      severity: "SAFE",
+      label_en: "Natural facial geometry detected",
+      label_bn: "স্বাভাবিক মুখমণ্ডলের জ্যামিতি",
+      detail_en: "Frame patterns appear consistent with authentic recording.",
+      detail_bn: "ফ্রেম প্যাটার্ন আসল রেকর্ডিংয়ের সাথে সামঞ্জস্যপূর্ণ।",
+    },
+  ];
 }
 
 export async function generateBilingualExplanation(
@@ -198,21 +231,36 @@ Rules: Explain in plain language for a non-expert what these numbers mean. Use O
 Return ONLY JSON: {"en":"...","bn":"...","risk_factors":[{"severity":"HIGH|MED|LOW|SAFE","label_en":"","label_bn":"","detail_en":"","detail_bn":""}]}`;
 
   try {
-    const text = z.string().trim().min(1).max(3000).refine(v => !/data:|[a-z0-9+/]{100}/i.test(v));
+    const text = z
+      .string()
+      .trim()
+      .min(1)
+      .max(3000)
+      .refine((v) => !/data:|[a-z0-9+/]{100}/i.test(v));
     const schema = z.object({
-      en: text, bn: text,
-      risk_factors: z.array(z.object({
-        severity: z.enum(["HIGH","MED","LOW","SAFE"]),
-        label_en: text, label_bn: text, detail_en: text, detail_bn: text,
-      })).max(12).optional(),
+      en: text,
+      bn: text,
+      risk_factors: z
+        .array(
+          z.object({
+            severity: z.enum(["HIGH", "MED", "LOW", "SAFE"]),
+            label_en: text,
+            label_bn: text,
+            detail_en: text,
+            detail_bn: text,
+          }),
+        )
+        .max(12)
+        .optional(),
     });
     const { output: parsed } = await structured(explanationGateway(apiKey), { prompt }, schema);
     return {
       en: String(parsed.en ?? ""),
       bn: String(parsed.bn ?? ""),
-      risk_factors: Array.isArray(parsed.risk_factors) && parsed.risk_factors.length > 0
-        ? parsed.risk_factors
-        : fallbackRiskFactors(m),
+      risk_factors:
+        Array.isArray(parsed.risk_factors) && parsed.risk_factors.length > 0
+          ? parsed.risk_factors
+          : fallbackRiskFactors(m),
     };
   } catch {
     return {

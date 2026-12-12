@@ -37,7 +37,11 @@ type ChatDatabase = Database & {
 export type Store = (args: Args) => Promise<unknown>;
 const uuid = z.string().uuid();
 const identity = z.object({ conversationId: uuid, runId: uuid }).strict();
-const turn = identity.extend({ language, message: cleanText.refine((v) => v.length <= 4000) });
+const turn = identity.extend({
+  language,
+  attachmentKind: z.enum(["image", "video"]).optional(),
+  message: cleanText.refine((v) => v.length <= 4000),
+});
 const history = z.object({
   history: z.array(z.object({ role: z.enum(["assistant", "user"]), content: cleanText })).max(12),
 });
@@ -125,7 +129,13 @@ function generate(
           if (!provider.stream) throw Error("UNAVAILABLE");
           let content = "";
           for await (const event of provider.stream({
-            prompt: chatPrompt(mode),
+            prompt:
+              chatPrompt(mode) +
+              (params.attachmentKind
+                ? " The browser has a local " +
+                  params.attachmentKind +
+                  " attachment. Only the user can send it for validation."
+                : ""),
             history: messages,
             signal,
           })) {
@@ -146,6 +156,13 @@ function generate(
               : null;
             if (tool?.name === "receipt_summary" && !params.message.includes(tool.arguments.id))
               throw Error("MALFORMED");
+            if (
+              tool &&
+              "id" in tool.arguments &&
+              tool.arguments.id &&
+              !params.message.toLowerCase().includes(tool.arguments.id.toLowerCase())
+            )
+              throw Error("MALFORMED");
             const fallback =
               mode === "bn"
                 ? "তথ্য দেখতে নিচের অনুরোধটি পর্যালোচনা করুন।"
@@ -154,7 +171,16 @@ function generate(
                   : "Review this request before running it.";
             return {
               content: cleanText.parse(content.trim() || (tool ? fallback : "")),
-              tool: tool?.name ?? null,
+              tool: !tool
+                ? null
+                : tool.name === "receipt_summary" || tool.name === "admin_health_count"
+                  ? tool.name
+                  : [
+                      tool.name,
+                      tool.arguments.id?.toLowerCase() ?? "",
+                      tool.arguments.limit ?? 5,
+                      tool.arguments.language ?? mode,
+                    ].join(":"),
               receiptId: tool?.name === "receipt_summary" ? tool.arguments.id : null,
             };
           }
