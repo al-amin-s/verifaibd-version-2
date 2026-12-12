@@ -31,6 +31,7 @@ export async function publicKeySet() {
 
 export type VerifyOutcome = {
   receipt_id: string;
+  proof: { signed_payload: string; signature: string };
   verdict: "LIKELY_FAKE" | "LIKELY_REAL" | "UNCERTAIN";
   score: number; // fake probability 0..1
   model_version: string;
@@ -161,5 +162,5 @@ export async function runVerification(opts: {
     await supabaseAdmin.from("verification_receipts").update({ report: { ...report, explanation: report_explanation } as never }).eq("id", id);
   }
 
-  return { receipt_id: id, verdict, score, model_version: HF_MODEL, media_sha256: mediaSha, created_at: createdAt, delete_token: deleteToken, analysis };
+  return { proof: { signed_payload: payload, signature: b64url(sig) }, receipt_id: id, verdict, score, model_version: HF_MODEL, media_sha256: mediaSha, created_at: createdAt, delete_token: deleteToken, analysis };
 }

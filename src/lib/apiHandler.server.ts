@@ -67,6 +67,7 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
       if (!q.ok) return json({ error: q.detail, code: q.error }, 422);
       const unlimited = await isUnlimited(ownerId);
       const cost = unlimited ? 0 : q.credits;
+      if (form?.get("quote_only") === "true") return json({ credits: cost, quote_only: true }, 200);
       const max = Number(form?.get("max_credits") ?? NaN);
       if (Number.isFinite(max) && max < cost) return json({ error: `This file costs ${cost} credits, above max_credits.`, code: "PRICE_CHANGED", credits: cost }, 409, { "X-Credits-Cost": String(cost) });
       const idem = (request.headers.get("idempotency-key") ?? "").slice(0, 80);
@@ -87,6 +88,7 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
       score: out.score,
       model_version: out.model_version,
       receipt_id: out.receipt_id,
+      proof: out.proof,
       receipt_url: `${origin}/report/${out.receipt_id}`,
       report: out.analysis.report,
     }, 200, extra);

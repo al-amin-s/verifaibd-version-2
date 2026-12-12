@@ -422,3 +422,7 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## AI assistant integration
+
+[Connect the VerifAI MCP server](mcp/README.md) to check signed receipts or request a credit-limited video analysis in an MCP client.
