@@ -35,6 +35,7 @@ export const getAccount = createServerFn({ method: "GET" })
       supabaseAdmin.rpc("credit_breakdown", { _user: uid }),
       supabaseAdmin.from("subscriptions").select("price_id,status,current_period_end,cancel_at_period_end,environment").eq("user_id", uid).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     ]);
+    if (bal.error || breakdown.error || ledger.error) throw new Error("CREDIT_READ_FAILED");
     const charged: Record<string, number> = {};
     for (const l of ledger.data ?? []) if (l.reason === "usage" && l.ref_id) charged[l.ref_id] = -l.delta;
     const monthStart = new Date().toISOString().slice(0, 7);
@@ -69,7 +70,7 @@ async function ensureWelcome(uid: string) {
   if (DISPOSABLE.includes(domain)) return;
   const rules = await getPricing();
   if (rules.welcome_credits <= 0) return;
-  await supabaseAdmin.rpc("grant_credits_src", { _user: uid, _amount: rules.welcome_credits, _reason: "grant", _note: "welcome credits", _key: `welcome:${uid}`, _source: "welcome", _expires: null as unknown as string });
+  if ((await supabaseAdmin.rpc("grant_credits_src", { _user: uid, _amount: rules.welcome_credits, _reason: "grant", _note: "welcome credits", _key: `welcome:${uid}`, _source: "welcome", _expires: null as unknown as string })).error) throw new Error("CREDIT_GRANT_FAILED");
 }
 
 export const applyReferral = createServerFn({ method: "POST" })

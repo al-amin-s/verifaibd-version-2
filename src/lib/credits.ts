@@ -53,14 +53,23 @@ export async function withCredits<T>(
 ): Promise<{ value: T; remaining: number }> {
   // Admin testing: no reservation, no charge.
   if (opts.unlimited) return { value: (await work()).value, remaining: UNLIMITED_BALANCE };
-  const r = await rpc("reserve_credits", { _user: opts.userId, _amount: opts.amount, _key: opts.key });
-  if (r.error) throw new Error(r.error.message.includes("INSUFFICIENT_CREDITS") ? "INSUFFICIENT_CREDITS" : "CREDIT_ERROR");
+  const r = await rpc("reserve_verification", { _user: opts.userId, _amount: opts.amount, _key: opts.key })
+    .catch(() => { throw new Error("SETTLEMENT_PENDING"); });
+  if (r.error) {
+    for (const code of ["INSUFFICIENT_CREDITS", "DUPLICATE_JOB"])
+      if (r.error.message.includes(code)) throw new Error(code);
+    throw new Error("CREDIT_ERROR");
+  }
+  let result: { value: T; ref: string };
   try {
-    const { value, ref } = await work();
-    await rpc("consume_credits", { _key: opts.key, _ref: ref });
-    return { value, remaining: Number(r.data ?? 0) };
+    result = await work();
   } catch (e) {
-    await rpc("refund_credits", { _key: opts.key });
+    const refund = await rpc("refund_verification", { _key: opts.key }).catch(() => null);
+    if (!refund || refund.error) throw new Error("SETTLEMENT_PENDING");
     throw e;
   }
+  // Receipt trigger consumes atomically. Never refund an ambiguous commit.
+  const confirmation = await rpc("confirm_verification", { _key: opts.key, _ref: result.ref }).catch(() => null);
+  if (!confirmation || confirmation.error) throw new Error("SETTLEMENT_PENDING");
+  return { value: result.value, remaining: Number(r.data) };
 }

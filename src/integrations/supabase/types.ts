@@ -1033,6 +1033,7 @@ export type Database = {
       }
       verification_receipts: {
         Row: {
+          reservation_key: string | null
           analyzed_at: string | null
           api_key_id: string | null
           consent_at: string | null
@@ -1054,6 +1055,7 @@ export type Database = {
           verdict: string
         }
         Insert: {
+          reservation_key?: string | null
           analyzed_at?: string | null
           api_key_id?: string | null
           consent_at?: string | null
@@ -1075,6 +1077,7 @@ export type Database = {
           verdict: string
         }
         Update: {
+          reservation_key?: string | null
           analyzed_at?: string | null
           api_key_id?: string | null
           consent_at?: string | null
@@ -1201,6 +1204,8 @@ export type Database = {
       }
     }
     Functions: {
+      claim_agent_run: { Args: { _user: string; _conversation: string; _run: string; _tool: string }; Returns: string }
+      finish_agent_run: { Args: { _user: string; _run: string; _status: string }; Returns: undefined }
       consume_credits: {
         Args: { _key: string; _ref: string }
         Returns: undefined

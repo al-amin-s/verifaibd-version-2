@@ -47,7 +47,7 @@ export const Route = createFileRoute("/api/analyze-image")({
             const confirmed = Number(form.get("confirmed_cost") ?? NaN);
             if (!Number.isFinite(confirmed) || confirmed < cost) return json({ error: `This file costs ${cost} credits. Please confirm the new price.`, code: "PRICE_CHANGED", credits: cost }, 409);
           }
-          const jobKey = /^[0-9a-f-]{36}$/i.test(String(form.get("job_id") ?? "")) ? `web:${form.get("job_id")}` : `web:${crypto.randomUUID()}`;
+          const jobKey = /^[0-9a-f-]{36}$/i.test(String(form.get("job_id") ?? "")) ? `web:${userId}:${form.get("job_id")}` : `web:${userId}:${consentId}`;
           const { data: consent } = await supabaseAdmin.from("consent_records").select("id,created_at").eq("id", consentId).maybeSingle();
           if (!consent) return json({ error: "Consent record not found." }, 400);
 
@@ -60,7 +60,8 @@ export const Route = createFileRoute("/api/analyze-image")({
           if (isOverWebLimit(count ?? 0)) return new Response(JSON.stringify({ error: `Limit reached: ${WEB_LIMIT_PER_HOUR} analyses per hour. Please try again later.` }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "3600" } });
           await supabaseAdmin.from("analysis_rate_limits").insert({ client_hash: clientHash });
 
-          const run = () => runVerification({
+          const run = (reservationKey?: string) => runVerification({
+            reservationKey,
             file: original,
             consentId: consent.id,
             consentAt: consent.created_at,
@@ -72,8 +73,9 @@ export const Route = createFileRoute("/api/analyze-image")({
           if (userId) {
             const { withCredits } = await import("@/lib/credits");
             const { rpcCaller, afterAnalysis, isUnlimited } = await import("@/lib/credits.server");
-            const metered = await withCredits(await rpcCaller(), { userId, unlimited: await isUnlimited(userId), amount: cost, key: jobKey }, async () => {
-              const value = await run();
+            const unlimited = await isUnlimited(userId);
+            const metered = await withCredits(await rpcCaller(), { userId, unlimited, amount: cost, key: jobKey }, async () => {
+              const value = await run(unlimited ? undefined : jobKey);
               return { value, ref: value.receipt_id };
             });
             out = metered.value;
@@ -84,6 +86,8 @@ export const Route = createFileRoute("/api/analyze-image")({
           return json(out.analysis);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
+          if (message === "DUPLICATE_JOB") return json({ code: message, error: "Request already handled or in progress. Check history before starting a new job." }, 409);
+          if (message === "SETTLEMENT_PENDING") return json({ code: message, error: "Check analysis history and balance before retrying." }, 503);
           if (message === "INSUFFICIENT_CREDITS") return json({ error: "Insufficient credits. Buy credits or upgrade your plan.", code: "INSUFFICIENT_CREDITS" }, 402);
           console.error("Analysis request failed");
           if (message.startsWith("HF_LOADING:")) return json({ error: "The model is waking up — please wait ~60s and try again." }, 503);

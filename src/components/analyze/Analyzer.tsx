@@ -136,6 +136,7 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
       const kind = e instanceof AnalyzeError ? e.kind : ctrl.signal.aborted ? (ctrl.signal.reason === "timeout" ? "timeout" : "cancelled") : "server";
       const msgs: Record<string, [string, string, boolean]> = {
         cancelled: ["Analysis cancelled.", "বিশ্লেষণ বাতিল করা হয়েছে।", true],
+        settlement: ["Check your analysis history and balance before starting a new job.", "নতুন বিশ্লেষণের আগে আগের ফলাফল ও ব্যালেন্স দেখে নিন।", false],
         waking: ["The model is still waking up. Please wait about a minute and retry.", "মডেল এখনও চালু হচ্ছে। প্রায় এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।", true],
         timeout: ["The model took too long to respond. Please retry.", "মডেল সাড়া দিতে বেশি সময় নিয়েছে। আবার চেষ্টা করুন।", true],
         rate: ["You reached the limit of 5 analyses per hour. Please try later.", "ঘণ্টায় ৫টি বিশ্লেষণের সীমা পূর্ণ হয়েছে। পরে চেষ্টা করুন।", false],
@@ -147,7 +148,7 @@ export function Analyzer({ showTitle = true, mode = "all" }: { showTitle?: boole
       const [en, bn, retry] = msgs[kind] ?? msgs.server;
       setErr({ msg: L(en, bn), retry });
       setStage("error");
-      if (kind === "waking") setCountdown(45);
+      if (kind === "waking") { jobId.current = crypto.randomUUID(); setCountdown(45); }
     } finally {
       clearInterval(tick);
       clearTimeout(hardTimeout);

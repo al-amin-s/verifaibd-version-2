@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { structured, explanationGateway } from "../agent/provider.server";
+import { reportMetadata } from "./report";
 import { parseSpacePrediction, spaceRequestData, spaceContract } from "./spacePrediction";
 // Server-only HF Space client + bilingual explanation, shared by /api/analyze-image and /v1/verify.
 export const HF_MODEL = "aahsann/verifai-deepfake-detector";
@@ -188,26 +191,22 @@ Detection Results:
 - Verdict: ${m.verdict}
 - Confidence: ${m.confidence}%
 - Model: ${m.model_version}
-- Exact fields returned by the detector: ${JSON.stringify(report ?? {})}
+- Exact fields returned by the detector: ${JSON.stringify(report ? reportMetadata(report, HF_MODEL) : {})}
 
 Rules: Explain in plain language for a non-expert what these numbers mean. Use ONLY the numbers above. Do not mention any signal, frame, artifact, audio or region that is not in the data. Say this is an automated estimate, not proof. 2-4 sentences each. "bn" must be natural Bangla.
 
 Return ONLY JSON: {"en":"...","bn":"...","risk_factors":[{"severity":"HIGH|MED|LOW|SAFE","label_en":"","label_bn":"","detail_en":"","detail_bn":""}]}`;
 
   try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      }),
+    const text = z.string().trim().min(1).max(3000).refine(v => !/data:|[a-z0-9+/]{100}/i.test(v));
+    const schema = z.object({
+      en: text, bn: text,
+      risk_factors: z.array(z.object({
+        severity: z.enum(["HIGH","MED","LOW","SAFE"]),
+        label_en: text, label_bn: text, detail_en: text, detail_bn: text,
+      })).max(12).optional(),
     });
-    if (!res.ok) throw new Error(`AI gateway ${res.status}`);
-    const data = await res.json();
-    const content = data?.choices?.[0]?.message?.content ?? "{}";
-    const parsed = typeof content === "string" ? JSON.parse(content) : content;
+    const { output: parsed } = await structured(explanationGateway(apiKey), { prompt }, schema);
     return {
       en: String(parsed.en ?? ""),
       bn: String(parsed.bn ?? ""),

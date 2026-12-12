@@ -1,0 +1,86 @@
+// Run in a disposable PGlite installation. No environment credentials or network.
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync, readdirSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const db = new PGlite();
+const a = "10000000-0000-4000-8000-000000000001";
+const b = "10000000-0000-4000-8000-000000000002";
+const sql = (q) => db.exec(q);
+const value = async (q) => (await db.query("select " + q + " as result")).rows[0].result;
+const migration = (folder, prefix) => {
+  const path = folder + "/migrations/";
+  const file = readdirSync(path).find((f) => f.startsWith(prefix) && f.endsWith(".sql"));
+  return sql(readFileSync(path + file, "utf8"));
+};
+try {
+  await sql(`create role anon; create role authenticated; create role service_role bypassrls;
+    create schema auth; create table auth.users(id uuid primary key);
+    insert into auth.users values ('${a}'),('${b}');
+    grant usage on schema auth to authenticated;
+    create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$;
+    create function public.is_admin(uuid) returns boolean language sql as $$select false$$;`);
+  for (const prefix of ["0000", "0001", "0005", "0008"]) await migration("drizzle", prefix);
+  const balance = () => value(`credit_balance('${a}')`);
+  await sql(`select grant_credits('${a}',10,'grant','fixture','fixture')`);
+  assert.equal(await balance(), 10);
+  await migration("supabase", "20261212000100");
+  await migration("supabase", "20261212000200");
+  assert.equal(await balance(), 10);
+  const reserve = (k) => sql(`select reserve_verification('${a}',2,'${k}')`);
+  const insert = (k, user = a) =>
+    sql(`insert into verification_receipts(id,user_id,reservation_key,media_sha256,verdict,score,model_version,signature,key_id,signed_payload)
+    values(gen_random_uuid(),'${user}','${k}','hash','UNCERTAIN',0.5,'m','s','k','p')`);
+  await reserve("one");
+  await assert.rejects(reserve("one"), /DUPLICATE_JOB/);
+  assert.equal(await balance(), 8);
+  await assert.rejects(insert("one", b), /INVALID_RESERVATION/);
+  await insert("one");
+  await sql(
+    "select confirm_verification('one', receipt_id::text) from verification_jobs where job_key='one'",
+  );
+  assert.equal(
+    await value("(select reason from credit_ledger where idempotency_key='one')"),
+    "usage",
+  );
+  await assert.rejects(sql("select refund_verification('one')"), /NOT_REFUNDABLE/);
+  const retry = "auto:" + "a".repeat(64) + ":";
+  await reserve(retry + "1");
+  await assert.rejects(reserve(retry + "2"), /DUPLICATE_JOB/);
+  await sql("select refund_verification('" + retry + "1')");
+  await reserve("two");
+  await sql("select refund_verification('two'); select refund_verification('two')");
+  assert.equal(await balance(), 8);
+  await reserve("lost");
+  assert.equal(await value("reconcile_verifications()"), 0);
+  await sql(
+    "update verification_jobs set started_at=now()-interval '2 hours' where job_key='lost'",
+  );
+  assert.equal(await value("reconcile_verifications()"), 1);
+  await assert.rejects(insert("lost"), /INVALID_RESERVATION/);
+  assert.equal(await balance(), 8);
+  const claim = (run, tool = "receipt_summary") =>
+    value(`claim_agent_run('${a}','${a}',${run},'${tool}')`);
+  assert.equal(await claim("gen_random_uuid()", "admin_health_count"), "FORBIDDEN");
+  assert.equal(await claim("'" + a + "'"), "CLAIMED");
+  assert.equal(await claim("'" + a + "'"), "DUPLICATE");
+  await sql(`select finish_agent_run('${a}','${a}','succeeded')`);
+  for (let i = 0; i < 9; i++) assert.equal(await claim("gen_random_uuid()"), "CLAIMED");
+  assert.equal(await claim("gen_random_uuid()"), "BUDGET");
+  await sql(
+    "update agent_runs set started_at=now()-interval '10 minutes';select expire_agent_runs()",
+  );
+  assert.equal(await value("(select count(*)::int from agent_runs where status='timeout')"), 9);
+  await sql(`set role authenticated;set test.uid='${b}'`);
+  for (const table of ["agent_runs", "agent_conversations", "agent_tool_calls"]) {
+    assert.equal(await value("(select count(*)::int from " + table + ")"), 0);
+  }
+  await assert.rejects(claim("gen_random_uuid()"), /permission denied/);
+  await assert.rejects(reserve("direct"), /permission denied/);
+  await assert.rejects(sql("delete from agent_runs"), /permission denied/);
+  await sql(`set test.uid='${a}'`);
+  assert.equal(await value("(select count(*)::int from agent_runs)"), 10);
+  console.log("Passed migration, settlement, recovery, budget, authorization and RLS checks.");
+} finally {
+  await db.close();
+}

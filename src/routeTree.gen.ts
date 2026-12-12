@@ -38,6 +38,7 @@ import { Route as UseCasesRouteImport } from './routes/use-cases'
 import { Route as DotwellKnownVerifaiKeysDotjsonRouteImport } from './routes/[.]well-known/verifai-keys[.]json'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
+import { Route as ApiAgentToolRouteImport } from './routes/api/agent-tool'
 import { Route as ApiAnalyzeImageRouteImport } from './routes/api/analyze-image'
 import { Route as ApiHfStatusRouteImport } from './routes/api/hf-status'
 import { Route as ApiSandboxKeyRouteImport } from './routes/api/sandbox-key'
@@ -195,6 +196,11 @@ const AdminLeadsRoute = AdminLeadsRouteImport.update({
   path: '/admin/leads',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAgentToolRoute = ApiAgentToolRouteImport.update({
+  id: '/api/agent-tool',
+  path: '/api/agent-tool',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAnalyzeImageRoute = ApiAnalyzeImageRouteImport.update({
   id: '/api/analyze-image',
   path: '/api/analyze-image',
@@ -276,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/api/agent-tool': typeof ApiAgentToolRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
   '/api/sandbox-key': typeof ApiSandboxKeyRoute
@@ -317,6 +324,7 @@ export interface FileRoutesByTo {
   '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/api/agent-tool': typeof ApiAgentToolRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
   '/api/sandbox-key': typeof ApiSandboxKeyRoute
@@ -359,6 +367,7 @@ export interface FileRoutesById {
   '/use-cases': typeof UseCasesRoute
   '/.well-known/verifai-keys.json': typeof DotwellKnownVerifaiKeysDotjsonRoute
   '/admin/leads': typeof AdminLeadsRoute
+  '/api/agent-tool': typeof ApiAgentToolRoute
   '/api/analyze-image': typeof ApiAnalyzeImageRoute
   '/api/hf-status': typeof ApiHfStatusRoute
   '/api/sandbox-key': typeof ApiSandboxKeyRoute
@@ -402,6 +411,7 @@ export interface FileRouteTypes {
     | '/use-cases'
     | '/.well-known/verifai-keys.json'
     | '/admin/leads'
+    | '/api/agent-tool'
     | '/api/analyze-image'
     | '/api/hf-status'
     | '/api/sandbox-key'
@@ -443,6 +453,7 @@ export interface FileRouteTypes {
     | '/use-cases'
     | '/.well-known/verifai-keys.json'
     | '/admin/leads'
+    | '/api/agent-tool'
     | '/api/analyze-image'
     | '/api/hf-status'
     | '/api/sandbox-key'
@@ -484,6 +495,7 @@ export interface FileRouteTypes {
     | '/use-cases'
     | '/.well-known/verifai-keys.json'
     | '/admin/leads'
+    | '/api/agent-tool'
     | '/api/analyze-image'
     | '/api/hf-status'
     | '/api/sandbox-key'
@@ -526,6 +538,7 @@ export interface RootRouteChildren {
   UseCasesRoute: typeof UseCasesRoute
   DotwellKnownVerifaiKeysDotjsonRoute: typeof DotwellKnownVerifaiKeysDotjsonRoute
   AdminLeadsRoute: typeof AdminLeadsRoute
+  ApiAgentToolRoute: typeof ApiAgentToolRoute
   ApiAnalyzeImageRoute: typeof ApiAnalyzeImageRoute
   ApiHfStatusRoute: typeof ApiHfStatusRoute
   ApiSandboxKeyRoute: typeof ApiSandboxKeyRoute
@@ -744,6 +757,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLeadsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/agent-tool': {
+      id: '/api/agent-tool'
+      path: '/api/agent-tool'
+      fullPath: '/api/agent-tool'
+      preLoaderRoute: typeof ApiAgentToolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/analyze-image': {
       id: '/api/analyze-image'
       path: '/api/analyze-image'
@@ -846,6 +866,7 @@ const rootRouteChildren: RootRouteChildren = {
   UseCasesRoute: UseCasesRoute,
   DotwellKnownVerifaiKeysDotjsonRoute: DotwellKnownVerifaiKeysDotjsonRoute,
   AdminLeadsRoute: AdminLeadsRoute,
+  ApiAgentToolRoute: ApiAgentToolRoute,
   ApiAnalyzeImageRoute: ApiAnalyzeImageRoute,
   ApiHfStatusRoute: ApiHfStatusRoute,
   ApiSandboxKeyRoute: ApiSandboxKeyRoute,

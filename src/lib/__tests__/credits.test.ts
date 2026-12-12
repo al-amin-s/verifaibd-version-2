@@ -4,13 +4,15 @@ import { analysisCost, DEFAULT_RULES, withCredits, webhookBackoffMs, referralAll
 function fakeDb(start: number) {
   const ledger: { key: string; delta: number; reason: string }[] = [{ key: "seed", delta: start, reason: "grant" }];
   const bal = () => ledger.reduce((s, x) => s + x.delta, 0);
-  const rpc = async (fn: string, a: Record<string, any>) => {
-    if (fn === "reserve_credits") {
+  const rpc = async (fn: string, a: Record<string, unknown>) => {
+    if (typeof a._key !== "string") throw Error();
+    if (fn === "reserve_verification") {
+      if (typeof a._amount !== "number") throw Error();
       if (bal() < a._amount) return { error: { message: "INSUFFICIENT_CREDITS" } };
       ledger.push({ key: a._key, delta: -a._amount, reason: "reserve" }); return { error: null, data: bal() };
     }
-    if (fn === "consume_credits") { ledger.find((x) => x.key === a._key)!.reason = "usage"; return { error: null }; }
-    if (fn === "refund_credits") { const r = ledger.find((x) => x.key === a._key)!; if (!ledger.some((x) => x.key === a._key + ":refund")) ledger.push({ key: a._key + ":refund", delta: -r.delta, reason: "refund" }); return { error: null }; }
+    if (fn === "confirm_verification") { ledger.find((x) => x.key === a._key)!.reason = "usage"; return { error: null }; }
+    if (fn === "refund_verification") { const r = ledger.find((x) => x.key === a._key)!; if (!ledger.some((x) => x.key === a._key + ":refund")) ledger.push({ key: a._key + ":refund", delta: -r.delta, reason: "refund" }); return { error: null }; }
     return { error: null };
   };
   return { rpc, bal };

@@ -414,12 +414,14 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 
 ## Development
 
+Use Node 24 and npm 11.19.1. See the [Phase 1 setup and migration guide](docs/agent-foundation.md) before running paid verification.
+
 Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
 git clone <this-repository-url>
 cd <repository-name>
-npm i
+npm ci
 npm run dev
 ```
 

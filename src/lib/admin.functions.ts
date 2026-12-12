@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { costPerAnalysis } from "@/lib/credits";
 import { planName, PLANS } from "@/lib/billing";
 
-async function assertAdmin(ctx: { supabase: any; userId: string }) {
+async function assertAdmin(ctx: { supabase: typeof import("@/integrations/supabase/client.server").supabaseAdmin; userId: string }) {
   const { data } = await ctx.supabase.rpc("is_admin", { _user_id: ctx.userId });
   if (!data) throw new Error("Forbidden");
   return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
@@ -139,7 +139,7 @@ export const decideImpact = createServerFn({ method: "POST" })
       const { data: list } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
       const u = list?.users.find((x) => (x.email ?? "").toLowerCase() === app.email.toLowerCase());
       if (!u) throw new Error("The applicant must create an account with this email first.");
-      await db.rpc("grant_credits", { _user: u.id, _amount: data.credits, _reason: "grant", _note: `impact credits: ${app.organization}`, _key: `impact:${app.id}` });
+      if ((await db.rpc("grant_credits", { _user: u.id, _amount: data.credits, _reason: "grant", _note: `impact credits: ${app.organization}`, _key: `impact:${app.id}` })).error) throw new Error("CREDIT_GRANT_FAILED");
       await db.from("impact_applications").update({ status: "approved", credits_granted: data.credits, user_id: u.id }).eq("id", app.id);
     } else {
       await db.from("impact_applications").update({ status: "rejected" }).eq("id", app.id);

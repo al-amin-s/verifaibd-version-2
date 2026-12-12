@@ -37,8 +37,8 @@ async function handle(req: Request, env: Env) {
       const g = grantFor(env, { id: d.id, subscriptionId: d.subscriptionId, periodStart: d.billingPeriod?.startsAt, periodEnd: d.billingPeriod?.endsAt }, items.map((i: any) => i.priceId ?? ""));
       const key = g.key;
       const teamId = d.customData?.teamId;
-      if (teamId) await db.rpc("org_purchase", { _team: teamId, _actor: userId, _amount: credits, _key: key });
-      else await db.rpc("grant_credits_src", { _user: userId, _amount: credits, _reason: "purchase", _note: `${env === "sandbox" ? "test" : "live"} ${g.source === "subscription" ? "plan credits" : "purchase"}`, _key: key, _source: g.source, _expires: g.expiresAt as string });
+      if (teamId) { if ((await db.rpc("org_purchase", { _team: teamId, _actor: userId, _amount: credits, _key: key })).error) throw new Error("CREDIT_GRANT_FAILED"); }
+      else if ((await db.rpc("grant_credits_src", { _user: userId, _amount: credits, _reason: "purchase", _note: `${env === "sandbox" ? "test" : "live"} ${g.source === "subscription" ? "plan credits" : "purchase"}`, _key: key, _source: g.source, _expires: g.expiresAt as string })).error) throw new Error("CREDIT_GRANT_FAILED");
       return;
     }
   }
@@ -49,6 +49,6 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
   server: { handlers: { POST: async ({ request }) => {
     const env = (new URL(request.url).searchParams.get("env") === "live" ? "live" : "sandbox") as Env;
     try { await handle(request, env); return Response.json({ received: true }); }
-    catch (e) { console.error("payments webhook error:", e instanceof Error ? e.message : "unknown"); return new Response("Webhook error", { status: 400 }); }
+    catch { console.error("Payment webhook failed"); return new Response("Webhook error", { status: 500 }); }
   } } },
 });

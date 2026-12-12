@@ -53,7 +53,7 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
 
   await supabaseAdmin.from("api_usage").insert({ key_id: keyId, is_sandbox: isSandbox, sandbox_key_id: null });
 
-  const run = (ref?: { userId: string }) => runVerification({ file: file as File, source: "api", withExplanation: false, userId: ref?.userId ?? null, apiKeyId: keyId });
+  const run = (ref: { userId: string; reservationKey?: string }) => runVerification({ file: file as File, source: "api", withExplanation: false, userId: ref?.userId ?? null, apiKeyId: keyId, reservationKey: ref.reservationKey });
   try {
     let out: Awaited<ReturnType<typeof runVerification>>;
     const extra: Record<string, string> = {};
@@ -70,9 +70,13 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
       if (form?.get("quote_only") === "true") return json({ credits: cost, quote_only: true }, 200);
       const max = Number(form?.get("max_credits") ?? NaN);
       if (Number.isFinite(max) && max < cost) return json({ error: `This file costs ${cost} credits, above max_credits.`, code: "PRICE_CHANGED", credits: cost }, 409, { "X-Credits-Cost": String(cost) });
-      const idem = (request.headers.get("idempotency-key") ?? "").slice(0, 80);
-      const r = await withCredits(await rpcCaller(), { userId: ownerId, unlimited, amount: cost, key: idem ? `api:${ownerId}:${idem}` : `api:${crypto.randomUUID()}` }, async () => {
-        const o = await run({ userId: ownerId });
+      const idem = request.headers.get("idempotency-key")?.trim();
+      // Unkeyed legacy clients get a short retry window for identical bytes.
+      const key = idem
+        ? "api:" + ownerId + ":" + await sha256Hex(new TextEncoder().encode(idem))
+        : "auto:" + await sha256Hex(await file.arrayBuffer()) + ":" + crypto.randomUUID();
+      const r = await withCredits(await rpcCaller(), { userId: ownerId, unlimited, amount: cost, key }, async () => {
+        const o = await run({ userId: ownerId, reservationKey: unlimited ? undefined : key });
         return { value: o, ref: o.receipt_id };
       });
       out = r.value;
@@ -94,6 +98,8 @@ export async function analyzeApiHandler({ request }: { request: Request }) {
     }, 200, extra);
   } catch (err) {
     const m = err instanceof Error ? err.message : String(err);
+    if (m === "DUPLICATE_JOB") return json({ code: m, error: "Request already handled or in progress. Check history before starting a new job." }, 409);
+    if (m === "SETTLEMENT_PENDING") return json({ code: m, error: "Check analysis history and balance before retrying." }, 503);
     if (m === "INSUFFICIENT_CREDITS") return json({ error: "Out of credits. Add credits on your account page to keep using the API." }, 402, { "X-Credits-Remaining": "0" });
     console.error("API analysis failed");
     if (m.startsWith("HF_")) return json({ error: "Model temporarily unavailable, retry in ~60s. No credits were charged." }, 503);

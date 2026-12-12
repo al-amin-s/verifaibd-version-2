@@ -43,7 +43,7 @@ export type AnalyzeResponse = {
   ledger: Ledger;
 };
 
-export type ErrorKind = "login" | "price" | "waking" | "rate" | "credits" | "server" | "network" | "timeout" | "invalid" | "cancelled";
+export type ErrorKind = "settlement" | "login" | "price" | "waking" | "rate" | "credits" | "server" | "network" | "timeout" | "invalid" | "cancelled";
 export class AnalyzeError extends Error {
   constructor(public kind: ErrorKind, message: string, public credits?: number) { super(message); }
 }
@@ -117,6 +117,7 @@ export async function analyzeVideo(file: File, consentId: string, signal: AbortS
   if (!res.ok) {
     const msg = String((body as { error?: string }).error ?? `Request failed (${res.status})`);
     const code = (body as { code?: string }).code;
+    if (code === "SETTLEMENT_PENDING" || code === "DUPLICATE_JOB") throw new AnalyzeError("settlement", msg);
     if (res.status === 401 && code === "LOGIN_REQUIRED") throw new AnalyzeError("login", msg);
     if (res.status === 409 && code === "PRICE_CHANGED") throw new AnalyzeError("price", msg, Number((body as { credits?: number }).credits));
     if (res.status === 422) throw new AnalyzeError("invalid", msg);

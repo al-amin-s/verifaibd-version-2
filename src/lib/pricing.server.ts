@@ -39,6 +39,7 @@ export async function quoteUpload(file: File, form: FormData | null, rules?: Pri
 
 export async function isSuspended(userId: string): Promise<boolean> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.from("account_flags").select("suspended_at").eq("user_id", userId).maybeSingle();
+  const { data, error } = await supabaseAdmin.from("account_flags").select("suspended_at").eq("user_id", userId).maybeSingle();
+  if (error) throw new Error("ACCOUNT_CHECK_FAILED");
   return !!data?.suspended_at;
 }

@@ -97,9 +97,9 @@ export function normalizeSpaceOutput(raw: unknown, modelVersion: string): Report
     if (typeof o.resolution === "string") out.resolution = o.resolution;
     if (Array.isArray(o.frame_scores)) {
       const fs = (o.frame_scores as Array<Record<string, unknown>>)
-        .map((x) => ({ t: num(x.t), p: prob(x.p_fake), thumb: typeof x.thumb === "string" && x.thumb.startsWith("data:image/") ? x.thumb : undefined }))
+        .map((x) => ({ t: num(x.t), p: prob(x.p_fake) }))
         .filter((x) => x.t !== undefined && x.p !== undefined)
-        .map((x) => ({ t: x.t!, p_fake: x.p!, ...(x.thumb ? { thumb: x.thumb } : {}) }));
+        .map((x) => ({ t: x.t!, p_fake: x.p! }));
       if (fs.length) out.frame_scores = fs.slice(0, 500);
     }
     if (o.signals && typeof o.signals === "object") {
@@ -114,3 +114,21 @@ export function normalizeSpaceOutput(raw: unknown, modelVersion: string): Report
 }
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
+
+// Only numeric detector evidence and controlled labels may cross the storage/LLM boundary.
+export function reportMetadata(r: Report, model: string): Report {
+  const out: Report = { verdict: verdictFor(r.score), score: r.score, model_version: model };
+  for (const key of ["processing_ms","frames_analyzed","duration_s","fps"] as const)
+    if (Number.isFinite(r[key])) out[key] = r[key];
+  if (typeof r.audio_used === "boolean") out.audio_used = r.audio_used;
+  if (r.resolution && /^\d{1,6}\s?[x×]\s?\d{1,6}$/.test(r.resolution)) out.resolution = r.resolution;
+  if (r.space_verdict_text && /^(REAL|FAKE|UNCERTAIN|AUTHENTIC|DEEPFAKE)$/.test(r.space_verdict_text)) out.space_verdict_text = r.space_verdict_text;
+  if (r.frame_scores) out.frame_scores = r.frame_scores.slice(0,500)
+    .filter(f => Number.isFinite(f.t) && Number.isFinite(f.p_fake)).map(({t,p_fake}) => ({t,p_fake}));
+  if (r.signals) {
+    out.signals = {};
+    for (const key of ["visual","temporal","audio"] as const)
+      if (Number.isFinite(r.signals[key])) out.signals[key] = r.signals[key];
+  }
+  return out;
+}

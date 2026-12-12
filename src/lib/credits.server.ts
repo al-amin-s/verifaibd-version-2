@@ -5,7 +5,8 @@ async function admin() { return (await import("@/integrations/supabase/client.se
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {
   const db = await admin();
-  const { data } = await db.from("app_settings").select("value").eq("key", key).maybeSingle();
+  const { data, error } = await db.from("app_settings").select("value").eq("key", key).maybeSingle();
+  if (error) throw new Error("SETTINGS_UNAVAILABLE");
   return { ...fallback, ...((data?.value as object) ?? {}) } as T;
 }
 export const getRules = () => getSetting<CreditRules>("credit_rules", DEFAULT_RULES);
@@ -14,7 +15,12 @@ export const getReferralRules = () => getSetting<ReferralRules>("referral", DEFA
 export async function rpcCaller() {
   const db = await admin();
   return async (fn: string, args: Record<string, unknown>) => {
-    const { data, error } = await (db.rpc as any)(fn, args);
+    if (!["reserve_verification", "refund_verification", "confirm_verification", "grant_credits"].includes(fn)) {
+      throw new Error("UNKNOWN_CREDIT_RPC");
+    }
+    const call = db.rpc.bind(db) as unknown as (name: string, params: Record<string,unknown>) =>
+      PromiseLike<{ data: unknown; error: { message: string } | null }>;
+    const { data, error } = await call(fn, args);
     return { data, error };
   };
 }
@@ -42,7 +48,7 @@ export async function deliverDue(limit = 50) {
     .eq("status", "pending").lte("next_attempt_at", new Date().toISOString()).limit(limit);
   let sent = 0;
   for (const d of due ?? []) {
-    const hook = (d as any).webhooks as { url: string; secret: string } | null;
+    const hook = d.webhooks as unknown as { url: string; secret: string } | null;
     if (!hook) continue;
     const attempts = d.attempts + 1;
     let code = 0;
@@ -77,14 +83,15 @@ export async function afterAnalysis(userId: string, receiptId: string, verdict: 
   const { count } = await db.from("referrals").select("id", { count: "exact", head: true }).eq("referrer_id", ref.referrer_id).not("rewarded_at", "is", null);
   if (!referralAllowed(count ?? 0, rr)) { await db.from("abuse_flags").insert({ kind: "referral_cap", detail: "cap reached" }); return; }
   const rpc = await rpcCaller();
-  await rpc("grant_credits", { _user: ref.referrer_id, _amount: rr.bonus, _reason: "grant", _note: "referral bonus", _key: `ref:${ref.id}:referrer` });
-  await rpc("grant_credits", { _user: userId, _amount: rr.bonus, _reason: "grant", _note: "referral bonus", _key: `ref:${ref.id}:referred` });
+  if ((await rpc("grant_credits", { _user: ref.referrer_id, _amount: rr.bonus, _reason: "grant", _note: "referral bonus", _key: `ref:${ref.id}:referrer` })).error) throw new Error("CREDIT_GRANT_FAILED");
+  if ((await rpc("grant_credits", { _user: userId, _amount: rr.bonus, _reason: "grant", _note: "referral bonus", _key: `ref:${ref.id}:referred` })).error) throw new Error("CREDIT_GRANT_FAILED");
   await db.from("referrals").update({ rewarded_at: new Date().toISOString() }).eq("id", ref.id);
 }
 
 /** Admins test with unlimited credits (checked in the database). */
 export async function isUnlimited(userId: string): Promise<boolean> {
   const db = await admin();
-  const { data } = await (db.rpc as any)("is_admin", { _user_id: userId });
+  const { data, error } = await db.rpc("is_admin", { _user_id: userId });
+  if (error) throw new Error("ACCOUNT_CHECK_FAILED");
   return data === true;
 }
