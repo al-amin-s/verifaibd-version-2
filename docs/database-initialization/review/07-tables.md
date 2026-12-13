@@ -1,0 +1,51 @@
+# Final source-level policy counts · zero means default deny for RLS-bound roles
+
+| Table | RLS enabled | Policies |
+|---|---|---|
+| abuse_flags | True | 0 |
+| account_flags | True | 0 |
+| admin_assignment_audit | True | 0 |
+| agent_conversations | True | 1 |
+| agent_messages | True | 1 |
+| agent_refund_events | True | 0 |
+| agent_runs | True | 1 |
+| agent_tool_calls | True | 1 |
+| agent_verifications | True | 0 |
+| analyses | True | 3 |
+| analysis_rate_limits | True | 0 |
+| analysis_reports | True | 3 |
+| api_keys | True | 3 |
+| api_usage | True | 0 |
+| app_settings | True | 1 |
+| changelog_entries | True | 1 |
+| community_posts | True | 3 |
+| consent_records | True | 0 |
+| credit_allocations | True | 0 |
+| credit_draws | True | 0 |
+| credit_ledger | True | 1 |
+| docs_config | True | 2 |
+| docs_sections | True | 2 |
+| feature_waitlist | True | 1 |
+| health_checks | True | 0 |
+| impact_applications | True | 0 |
+| mcp_audit | True | 1 |
+| mcp_executions | True | 1 |
+| mcp_servers | True | 1 |
+| mcp_tools | True | 1 |
+| org_ledger | True | 0 |
+| org_members | True | 0 |
+| org_teams | True | 0 |
+| pilot_waitlist | True | 1 |
+| presentations | True | 2 |
+| profiles | True | 3 |
+| referrals | True | 1 |
+| report_feedback | True | 0 |
+| review_requests | True | 2 |
+| sandbox_keys | True | 0 |
+| submission_links | True | 3 |
+| subscriptions | True | 1 |
+| team_members | True | 2 |
+| verification_jobs | True | 0 |
+| verification_receipts | True | 0 |
+| webhook_deliveries | True | 0 |
+| webhooks | True | 0 |

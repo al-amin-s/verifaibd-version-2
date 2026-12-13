@@ -123,3 +123,18 @@ it("isolates injected remote instructions in a non-tool summary turn", async () 
   expect(await summarize(payload, "en")).toBe("safe");
   expect(fetcher).toHaveBeenCalledOnce();
 });
+
+it.each([300, 301, 302, 303, 304, 307, 308, 399])(
+  "refuses HTTP %i at both egress boundaries",
+  async (status) => {
+    const fetcher = vi.fn(
+      async (_url: unknown, _options: RequestInit) =>
+        new Response(null, { status, headers: { Location: "https://invalid.example/" } }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    expect((await mcpApi(request({ action: "review" }))).status).toBe(503);
+    expect(await summarize({}, "en")).toBeUndefined();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    for (const [, options] of fetcher.mock.calls) expect(options.redirect).toBe("manual");
+  },
+);

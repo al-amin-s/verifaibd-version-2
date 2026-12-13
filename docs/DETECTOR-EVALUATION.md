@@ -1,0 +1,14 @@
+# Detector evaluation · 13 December 2026
+
+This is a source and licensing review. No customer content, weight downloads, paid inference or new model endpoints were used. This machine exposed no NVIDIA device. Latency, VRAM, throughput, accuracy and commercial rights for the full weight and data chains remain unverified.
+
+| Use | Candidate and availability | Licensing | Compute and decision |
+|---|---|---|---|
+| Generated images | [UniversalFakeDetect](https://github.com/WisconsinAIVision/UniversalFakeDetect) documents CLIP ViT-L/14 and a linear head at pretrained_weights/fc_weights.pth. | MIT repository code. Confirm head, CLIP and training data separately. | Benchmark one image per request and batched embeddings on a GPU. CPU latency unknown. This detector targets synthesized images and needs separate testing for edited faces. |
+| Face manipulation and frame scores | [DeepfakeBench](https://github.com/SCLBD/DeepfakeBench) includes Xception and Face X-ray. Its [checkpoint release](https://github.com/SCLBD/DeepfakeBench/releases/tag/v1.0.1) is linked upstream. | Repository CC BY-NC 4.0. [FaceForensics++](https://github.com/ondyari/FaceForensics) has MIT code and separate dataset terms. | Requires face detection, tracking and crop quality checks. Profile batch size and memory against sampled frame count. Exclude noncommercial implementations from paid service without separate rights. |
+| Temporal video | DeepfakeBench lists TALL, I3D and STIL. Confirm exact weight availability and provenance per variant. | Same noncommercial constraint for this implementation. | Test GPU clip batches and scaling with temporal window size. Do not infer temporal accuracy from still-frame performance. |
+| Audio and video consistency | [SyncNet](https://github.com/joonson/syncnet_python) documents a pretrained download and audio/lip offset estimation. | MIT code. Confirm separate checkpoint and face-tracker terms. | Upstream supports CUDA and CPU fallback. Measure face tracking plus offset computation. Dubbing, cuts and poor sync are confounders. A silent or faceless clip has no valid sync result. |
+
+The current Gradio Space contract accepts video. Browser and extension image adapters submit short WebM clips. Those results cannot establish native image-model accuracy. The existing provider remains the only detector path. No experimental model was enabled.
+
+Before adoption, obtain weight licenses and hashes, pin dependencies, isolate inference and benchmark consented real/manipulated media on target hardware. Stratify by Bangla speech, dialect, skin tone, compression, frame rate, resolution, lighting and edits. Record p50/p95 end-to-end latency, cold start, peak GPU memory, clips per second, failure rate, calibration, per-group false positives and abstentions. Require independent evaluation, retention review and approval before attaching model versions to signed receipts.

@@ -26,6 +26,18 @@ async function account(request: Request, admin = false) {
   }
   return data.user.id;
 }
+async function requestWithoutRedirects(url: URL | string, options: RequestInit) {
+  const response = await fetch(url, { ...options, redirect: "manual" });
+  if (
+    response.type === "opaqueredirect" ||
+    response.redirected ||
+    (response.status >= 300 && response.status < 400)
+  ) {
+    throw Error("OFFLINE");
+  }
+  return response;
+}
+
 async function send(user: string, input: unknown, signal: AbortSignal, admin = false) {
   const origin = new URL(process.env.MCP_GATEWAY_URL ?? "");
   const secret = process.env.MCP_GATEWAY_SECRET;
@@ -36,9 +48,8 @@ async function send(user: string, input: unknown, signal: AbortSignal, admin = f
     secret.length < 32
   )
     throw Error("OFFLINE");
-  const r = await fetch(new URL(admin ? "/admin" : "/agent", origin), {
+  const r = await requestWithoutRedirects(new URL(admin ? "/admin" : "/agent", origin), {
     method: "POST",
-    redirect: "error",
     headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
     body: JSON.stringify({ user, input }),
     signal,
@@ -87,9 +98,8 @@ export async function summarize(result: unknown, locale: string) {
   const key = process.env.LOVABLE_API_KEY;
   if (!key) return;
   return bounded(12000, undefined, async (signal) => {
-    const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const r = await requestWithoutRedirects("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
-      redirect: "error",
       signal,
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify({

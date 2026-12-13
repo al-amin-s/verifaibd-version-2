@@ -1,3 +1,4 @@
+import { boundedBytes } from "@/lib/upload.server";
 import { z } from "zod";
 import { agentEnabled } from "./execution.server";
 import { job, unpack, mediaOp, registry, response, evidence, type Result } from "./verification";
@@ -188,7 +189,7 @@ export async function verificationApi(request: Request) {
         throw Error("CONSENT");
       const size = Number(request.headers.get("content-length"));
       if (!Number.isInteger(size) || size <= 0 || size > WEB_MAX_BYTES) throw Error("MEDIA");
-      const bytes = new Uint8Array(await request.arrayBuffer());
+      const bytes = await boundedBytes(request, size);
       if (bytes.length !== size) throw Error("MEDIA");
       const meta = await validateClip(
         bytes,

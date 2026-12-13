@@ -1,13 +1,24 @@
+import { uploadForm, inspectUpload, measuredQuote } from "@/lib/upload.server";
 // POST /api/analyze-image — account-required analysis endpoint.
 // Process-and-delete: the uploaded video is hashed, sent to the model, and
 // dropped from memory; only a signed receipt (hash + verdict) is stored.
 import { createFileRoute } from "@tanstack/react-router";
 import { canAnalyze, LOGIN_REQUIRED } from "@/lib/analysisAccess";
 import { runVerification } from "@/lib/receipts.server";
-import { WEB_LIMIT_PER_HOUR, WEB_MAX_BYTES, ALLOWED_VIDEO_TYPE, UPLOAD_LIMIT_MESSAGE, TYPE_MESSAGE, isOverWebLimit } from "@/lib/apiLimits";
+import {
+  WEB_LIMIT_PER_HOUR,
+  WEB_MAX_BYTES,
+  ALLOWED_VIDEO_TYPE,
+  UPLOAD_LIMIT_MESSAGE,
+  TYPE_MESSAGE,
+  isOverWebLimit,
+} from "@/lib/apiLimits";
 
 function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -29,70 +40,155 @@ export const Route = createFileRoute("/api/analyze-image")({
             userId = data.user.id;
           }
           if (!canAnalyze(userId)) return json(LOGIN_REQUIRED, 401);
-          const form = await request.formData();
+          let form: FormData;
+          try {
+            form = await uploadForm(request);
+          } catch (e) {
+            return json(
+              { error: "Invalid or oversized upload" },
+              e instanceof RangeError ? 413 : 400,
+            );
+          }
           const original = form.get("original") ?? form.get("file");
           if (!(original instanceof File)) return json({ error: "No file provided" }, 400);
-          if (original.size > WEB_MAX_BYTES) return json({ error: UPLOAD_LIMIT_MESSAGE.en, error_bn: UPLOAD_LIMIT_MESSAGE.bn }, 413);
-          if (original.type && !ALLOWED_VIDEO_TYPE.test(original.type)) return json({ error: TYPE_MESSAGE.en, error_bn: TYPE_MESSAGE.bn }, 415);
+          if (original.size > WEB_MAX_BYTES)
+            return json({ error: UPLOAD_LIMIT_MESSAGE.en, error_bn: UPLOAD_LIMIT_MESSAGE.bn }, 413);
+          if (original.type && !ALLOWED_VIDEO_TYPE.test(original.type))
+            return json({ error: TYPE_MESSAGE.en, error_bn: TYPE_MESSAGE.bn }, 415);
+          const measured = await inspectUpload(original, form).catch(() => null);
+          if (!measured)
+            return json({ error: "Invalid video or duration exceeds 30 seconds" }, 422);
           const consentId = String(form.get("consent_id") ?? "");
-          if (!UUID.test(consentId)) return json({ error: "Consent is required before analysis." }, 400);
+          if (!UUID.test(consentId))
+            return json({ error: "Consent is required before analysis." }, 400);
 
-          const { quoteUpload, isSuspended } = await import("@/lib/pricing.server");
-          if (userId && (await isSuspended(userId))) return json({ error: "This account is suspended. Contact us if you think this is a mistake." }, 403);
+          const { isSuspended } = await import("@/lib/pricing.server");
+          if (userId && (await isSuspended(userId)))
+            return json(
+              { error: "This account is suspended. Contact us if you think this is a mistake." },
+              403,
+            );
           let cost = 0;
           if (userId) {
-            const q = await quoteUpload(original, form);
+            const q = await measuredQuote(original, form, measured);
             if (!q.ok) return json({ error: q.detail, code: q.error }, 422);
             cost = q.credits;
             const confirmed = Number(form.get("confirmed_cost") ?? NaN);
-            if (!Number.isFinite(confirmed) || confirmed < cost) return json({ error: `This file costs ${cost} credits. Please confirm the new price.`, code: "PRICE_CHANGED", credits: cost }, 409);
+            if (!Number.isFinite(confirmed) || confirmed < cost)
+              return json(
+                {
+                  error: `This file costs ${cost} credits. Please confirm the new price.`,
+                  code: "PRICE_CHANGED",
+                  credits: cost,
+                },
+                409,
+              );
           }
-          const jobKey = /^[0-9a-f-]{36}$/i.test(String(form.get("job_id") ?? "")) ? `web:${userId}:${form.get("job_id")}` : `web:${userId}:${consentId}`;
-          const { data: consent } = await supabaseAdmin.from("consent_records").select("id,created_at").eq("id", consentId).maybeSingle();
+          const jobKey = /^[0-9a-f-]{36}$/i.test(String(form.get("job_id") ?? ""))
+            ? `web:${userId}:${form.get("job_id")}`
+            : `web:${userId}:${consentId}`;
+          const { data: consent } = await supabaseAdmin
+            .from("consent_records")
+            .select("id,created_at")
+            .eq("id", consentId)
+            .maybeSingle();
           if (!consent) return json({ error: "Consent record not found." }, 400);
 
           // Rate limit: WEB_LIMIT_PER_HOUR analyses per visitor (salted IP hash, never the raw IP).
           const { sha256Hex } = await import("@/lib/receiptCrypto");
-          const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-          const clientHash = await sha256Hex(new TextEncoder().encode(`${process.env.RECEIPT_SIGNING_SEED ?? ""}|${ip}`));
+          const ip =
+            request.headers.get("cf-connecting-ip") ??
+            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+            "unknown";
+          const clientHash = await sha256Hex(
+            new TextEncoder().encode(`${process.env.RECEIPT_SIGNING_SEED ?? ""}|${ip}`),
+          );
           const since = new Date(Date.now() - 3600_000).toISOString();
-          const { count } = await supabaseAdmin.from("analysis_rate_limits").select("id", { count: "exact", head: true }).eq("client_hash", clientHash).gte("created_at", since);
-          if (isOverWebLimit(count ?? 0)) return new Response(JSON.stringify({ error: `Limit reached: ${WEB_LIMIT_PER_HOUR} analyses per hour. Please try again later.` }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "3600" } });
+          const { count } = await supabaseAdmin
+            .from("analysis_rate_limits")
+            .select("id", { count: "exact", head: true })
+            .eq("client_hash", clientHash)
+            .gte("created_at", since);
+          if (isOverWebLimit(count ?? 0))
+            return new Response(
+              JSON.stringify({
+                error: `Limit reached: ${WEB_LIMIT_PER_HOUR} analyses per hour. Please try again later.`,
+              }),
+              {
+                status: 429,
+                headers: { "Content-Type": "application/json", "Retry-After": "3600" },
+              },
+            );
           await supabaseAdmin.from("analysis_rate_limits").insert({ client_hash: clientHash });
 
-          const run = (reservationKey?: string) => runVerification({
-            reservationKey,
-            file: original,
-            consentId: consent.id,
-            consentAt: consent.created_at,
-            source: "web",
-            withExplanation: true,
-            userId,
-          });
+          const run = (reservationKey?: string) =>
+            runVerification({
+              reservationKey,
+              file: original,
+              consentId: consent.id,
+              consentAt: consent.created_at,
+              source: "web",
+              withExplanation: true,
+              userId,
+            });
           let out: Awaited<ReturnType<typeof run>>;
           if (userId) {
             const { withCredits } = await import("@/lib/credits");
             const { rpcCaller, afterAnalysis, isUnlimited } = await import("@/lib/credits.server");
             const unlimited = await isUnlimited(userId);
-            const metered = await withCredits(await rpcCaller(), { userId, unlimited, amount: cost, key: jobKey }, async () => {
-              const value = await run(unlimited ? undefined : jobKey);
-              return { value, ref: value.receipt_id };
-            });
+            const metered = await withCredits(
+              await rpcCaller(),
+              { userId, unlimited, amount: cost, key: jobKey },
+              async () => {
+                const value = await run(unlimited ? undefined : jobKey);
+                return { value, ref: value.receipt_id };
+              },
+            );
             out = metered.value;
             out.analysis.credits_remaining = metered.remaining;
             out.analysis.credits_charged = metered.remaining >= 999999 ? 0 : cost;
-            afterAnalysis(userId, out.receipt_id, out.verdict, out.score, metered.remaining).catch(() => console.error("Post-analysis notification failed"));
+            afterAnalysis(userId, out.receipt_id, out.verdict, out.score, metered.remaining).catch(
+              () => console.error("Post-analysis notification failed"),
+            );
           } else return json(LOGIN_REQUIRED, 401);
           return json(out.analysis);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
-          if (message === "DUPLICATE_JOB") return json({ code: message, error: "Request already handled or in progress. Check history before starting a new job." }, 409);
-          if (message === "SETTLEMENT_PENDING") return json({ code: message, error: "Check analysis history and balance before retrying." }, 503);
-          if (message === "INSUFFICIENT_CREDITS") return json({ error: "Insufficient credits. Buy credits or upgrade your plan.", code: "INSUFFICIENT_CREDITS" }, 402);
+          if (message === "DUPLICATE_JOB")
+            return json(
+              {
+                code: message,
+                error:
+                  "Request already handled or in progress. Check history before starting a new job.",
+              },
+              409,
+            );
+          if (message === "SETTLEMENT_PENDING")
+            return json(
+              { code: message, error: "Check analysis history and balance before retrying." },
+              503,
+            );
+          if (message === "INSUFFICIENT_CREDITS")
+            return json(
+              {
+                error: "Insufficient credits. Buy credits or upgrade your plan.",
+                code: "INSUFFICIENT_CREDITS",
+              },
+              402,
+            );
           console.error("Analysis request failed");
-          if (message.startsWith("HF_LOADING:")) return json({ error: "The model is waking up — please wait ~60s and try again." }, 503);
-          if (message.startsWith("HF_UNAVAILABLE:")) return json({ error: "The model is temporarily unavailable. Please retry later. No credits were charged." }, 503);
-          if (message.startsWith("HF_AUTH:")) return json({ error: "The model is temporarily unavailable." }, 401);
+          if (message.startsWith("HF_LOADING:"))
+            return json({ error: "The model is waking up — please wait ~60s and try again." }, 503);
+          if (message.startsWith("HF_UNAVAILABLE:"))
+            return json(
+              {
+                error:
+                  "The model is temporarily unavailable. Please retry later. No credits were charged.",
+              },
+              503,
+            );
+          if (message.startsWith("HF_AUTH:"))
+            return json({ error: "The model is temporarily unavailable." }, 401);
           return json({ error: "Analysis failed. Please try again." }, 502);
         }
       },

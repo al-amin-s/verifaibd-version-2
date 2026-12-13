@@ -1,7 +1,13 @@
 project_id = "sikrksokimfhnocfamqe"
 
 [functions.analyze-video]
-verify_jwt = false
+enabled = false
+verify_jwt = true
 
 [functions.forensic-explain]
-verify_jwt = false
+enabled = false
+verify_jwt = true
+
+# Native history is frozen. Fresh installations use the reviewed standalone baseline.
+[db.migrations]
+enabled = false

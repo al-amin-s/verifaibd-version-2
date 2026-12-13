@@ -24,5 +24,5 @@
 - Team accounts use `org_teams`/`org_members`/`org_ledger` (service-role only, via `src/lib/teams.functions.ts`); team pool moves only through `org_fund`/`org_grant`/`org_purchase`. Why: the older `team_members` table is the public About-page team list.
 - The Space accepts video only; images are converted to a short clip in the browser (`imageToClip`) before upload, so the server path stays video-only.
 - Gradio requests resolve the named endpoint and File/Video input from the live config, include the face-crop boolean, and parse both label and details through spacePrediction. Why: Space interface changes must not break inference or drop real report fields.
-- Admins (`is_admin`) are never charged: `withCredits({unlimited})` skips the ledger via `isUnlimited` in `credits.server.ts` for web, API and extension. The owner email becomes admin only after email verification (trigger `grant_owner_admin`). Why: owner can test freely without editing balances.
+- Admins (`is_admin`) are never charged: `withCredits({unlimited})` skips the ledger via `isUnlimited` in `credits.server.ts` for web, API and extension. Only a separately approved, verified UUID may receive the manual administrator bootstrap.
 - Extension sends original image details/clip length and preflights with `max_credits=0`, then confirms the quoted cap. Why: no surprise charges.

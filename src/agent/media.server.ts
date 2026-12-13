@@ -3,15 +3,14 @@ import { WEB_MAX_BYTES, WEB_MAX_SECONDS } from "@/lib/apiLimits";
 import { sha256Hex } from "@/lib/receiptCrypto";
 import { quote, type PricingRules } from "@/lib/pricingEngine";
 
-export async function validateClip(bytes: Uint8Array, mime: string, rules: PricingRules) {
+export async function inspectClip(bytes: Uint8Array, mime?: string) {
   if (!bytes.length || bytes.length > WEB_MAX_BYTES) throw Error("MEDIA");
   const input = new Input({ source: new BufferSource(bytes), formats: [WEBM, QTFF, MP4] });
   try {
     const format = await input.getFormat();
-    if (
-      mime !== (format === WEBM ? "video/webm" : format === QTFF ? "video/quicktime" : "video/mp4")
-    )
-      throw Error();
+    const detected =
+      format === WEBM ? "video/webm" : format === QTFF ? "video/quicktime" : "video/mp4";
+    if (mime !== undefined && mime !== detected) throw Error();
     const tracks = await input.getVideoTracks();
     const video = tracks[0];
     if (
@@ -27,12 +26,17 @@ export async function validateClip(bytes: Uint8Array, mime: string, rules: Prici
       !(await new EncodedPacketSink(video).getFirstPacket())?.byteLength
     )
       throw Error();
-    const q = quote(rules, { kind: "video", width, height, seconds, bytes: bytes.length });
-    if (!q.ok || !Number.isSafeInteger(q.credits) || q.credits <= 0) throw Error();
-    return { hash: await sha256Hex(bytes), cost: q.credits, bytes: bytes.length, seconds, mime };
+    return { width, height, seconds, mime: detected };
   } catch {
     throw Error("MEDIA");
   } finally {
     input.dispose();
   }
+}
+
+export async function validateClip(bytes: Uint8Array, mime: string, rules: PricingRules) {
+  const { width, height, seconds } = await inspectClip(bytes, mime);
+  const q = quote(rules, { kind: "video", width, height, seconds, bytes: bytes.length });
+  if (!q.ok || !Number.isSafeInteger(q.credits) || q.credits <= 0) throw Error("MEDIA");
+  return { hash: await sha256Hex(bytes), cost: q.credits, bytes: bytes.length, seconds, mime };
 }

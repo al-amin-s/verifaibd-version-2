@@ -1,0 +1,21 @@
+43 sources and 47 tables checked.
+{ server_version: '17.10' }
+PASS 00-preflight
+PASS 01-extensions
+PASS 02-foundation
+PASS 03-drizzle
+PASS 04-verification
+PASS 05-agent
+PASS 06-mcp
+PASS 07-security
+PASS 08-storage
+PASS 09-validation
+PASS storage replay and visibility drift rejection
+PASS replay and equal-count history drift rejected
+PASS untrusted signup, promotion, unconfirmed, missing ticket/operator and repeat denied
+PASS post INSERT, increment UPDATE, trigger rejection, RLS, DELETE
+PASS storage metadata, owner/folder isolation, public bucket writes denied
+PASS MCP gateway allowed actions and browser, service, identity, audit restrictions
+PASS synthetic grant replay, key mismatch, rollback, competing reservations, refund races, receipt atomicity and ledger conservation
+PASS inherited gateway membership fails closed
+PASS team ACLs, empty pool, allocation transfer replay and cross-ledger duplicate race

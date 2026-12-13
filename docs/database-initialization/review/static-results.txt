@@ -1,0 +1,15 @@
+00-preflight.sql 4 statements ['BEGIN READ ONLY', 'ROLLBACK']
+01-extensions.sql 11 statements ['BEGIN', 'COMMIT']
+02-foundation.sql 250 statements ['BEGIN', 'COMMIT']
+03-drizzle.sql 185 statements ['BEGIN', 'COMMIT']
+04-verification.sql 26 statements ['BEGIN', 'COMMIT']
+05-agent.sql 65 statements ['BEGIN', 'COMMIT']
+06-mcp.sql 41 statements ['BEGIN', 'COMMIT']
+07-security.sql 5 statements ['BEGIN READ ONLY', 'ROLLBACK']
+08-storage.sql 11 statements ['BEGIN', 'COMMIT']
+09-validation.sql 5 statements ['BEGIN READ ONLY', 'ROLLBACK']
+admin-bootstrap.sql 3 statements ['BEGIN', 'COMMIT']
+maintenance-optional.sql 6 statements ['BEGIN', 'COMMIT']
+PASS 43/43 verified body streams, controls and baseline markers. No native history writes.
+PASS 55 files, 1088 top-level statements and 72 PL/pgSQL units including duplicate package copies. pglast v8.9
+No SQL was run. Checks cover original bundle bytes and complete transactions, not runtime catalog resolution, ledger state or privileges.

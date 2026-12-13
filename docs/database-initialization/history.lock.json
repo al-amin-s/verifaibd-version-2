@@ -1,0 +1,174 @@
+{
+  "supabase/migrations/20260522101609_36962a01-4cac-490f-9836-46ed3e0cdffb.sql": {
+    "original": "b5a47f58369f7227276adf57424dd6806b7b80834ed8c62f9d24bf0440fc41d6",
+    "candidate": "a07318895a930de29773142127e7e6a0917049a9781cdbed4b75ce3a72a61304"
+  },
+  "supabase/migrations/20260522101648_fa02e1de-5978-4170-8a8d-32ffdd939503.sql": {
+    "original": "60de1c99a2a0b5f504693e7045404398316ac8d4290fac8c5c389dd86bb4b72e",
+    "candidate": "60de1c99a2a0b5f504693e7045404398316ac8d4290fac8c5c389dd86bb4b72e"
+  },
+  "supabase/migrations/20260523201247_568aa9d6-0991-4baf-8985-3d6bcc88cf83.sql": {
+    "original": "c0eea1339a0f094aa109fc73b0a000822cc23f9ff1b93efbfc8d8c64ba41aff5",
+    "candidate": "d3986c3deaa70db9f1ce13ec50df666c6bc0fd577a14d487b7953b45e4e64b1b"
+  },
+  "supabase/migrations/20260523201309_7aa63014-c89e-42db-af00-f608f61df2c5.sql": {
+    "original": "7d076494da9e467ad22e26061942c049b99daaa982ded3851f0b0c7d8b2f51e4",
+    "candidate": "7d076494da9e467ad22e26061942c049b99daaa982ded3851f0b0c7d8b2f51e4"
+  },
+  "supabase/migrations/20260524102409_e0bcd030-cecc-47ef-959d-a39296805ad5.sql": {
+    "original": "d0cccd0af67ec8a8b6d9580ce61a721659e7739dd5c1655cc9748bc11f327722",
+    "candidate": "d0cccd0af67ec8a8b6d9580ce61a721659e7739dd5c1655cc9748bc11f327722"
+  },
+  "supabase/migrations/20260526095457_3156ee32-bbd6-4027-a280-f1ac8a7fde89.sql": {
+    "original": "d76241c42dbb0c65effadae884ce25c5a5702d45eac3aa1ea8f898a2acb36ab2",
+    "candidate": "d76241c42dbb0c65effadae884ce25c5a5702d45eac3aa1ea8f898a2acb36ab2"
+  },
+  "supabase/migrations/20260526095525_ff4d6341-289f-4b58-8ed3-0ff180fc10e9.sql": {
+    "original": "16bcad6fe10f041aee4cbd06a232d6c5cf06dc442e4f03b362e0cddce0341fca",
+    "candidate": "16bcad6fe10f041aee4cbd06a232d6c5cf06dc442e4f03b362e0cddce0341fca"
+  },
+  "supabase/migrations/20260526200330_eca43220-23ea-4340-a20b-160bb0f3afee.sql": {
+    "original": "e39dabeda1111f1dabd3eb09f84e03e03c31784e65c79a6b2a27a1535c0da169",
+    "candidate": "2a2cc3f2b828d8d52799c86a9d0d10598704f359aae1c639094022683097b084"
+  },
+  "supabase/migrations/20260526201810_dec54695-58c5-4b37-a06a-7adc03d84086.sql": {
+    "original": "f001ca95eda747165f71c09c7597a133308642ad841432d0503113e1c87bbcb0",
+    "candidate": "3ef3fc884969bb444269596c81dde14bba5abdc4a4916fab1e184b3da320e9b8"
+  },
+  "supabase/migrations/20260526202844_eef62ee5-ca8e-4b2d-a19c-bef6ae115de2.sql": {
+    "original": "c0ed9532f60eae7dcf208b2aa7d0aacf8bd3d62101175099c2957966eceb819c",
+    "candidate": "0aa196baf894398111e141145c2f7d38744b278ef5036465ebe6a1aa0178b5ec"
+  },
+  "supabase/migrations/20260526204249_02268c22-b607-4d4c-8602-ff95b90d230d.sql": {
+    "original": "f918398786f86a29b2f14c2d89ed8c8a18db5d9fab078f5ef16b5b16f0aed67f",
+    "candidate": "f918398786f86a29b2f14c2d89ed8c8a18db5d9fab078f5ef16b5b16f0aed67f"
+  },
+  "supabase/migrations/20260527083443_68dc1fdb-a05d-4b27-9f24-9b72742a3650.sql": {
+    "original": "711e58c63b2460d05f9487bd2b712018b942c39f69af02b68c11b6696041fe48",
+    "candidate": "711e58c63b2460d05f9487bd2b712018b942c39f69af02b68c11b6696041fe48"
+  },
+  "supabase/migrations/20260527083521_0eced833-a396-4772-b769-15ccc8fbaf49.sql": {
+    "original": "c30cb7b4f06a6be07ea7de764cbf0520abf90d6efad08681b79c4f2350c60615",
+    "candidate": "c30cb7b4f06a6be07ea7de764cbf0520abf90d6efad08681b79c4f2350c60615"
+  },
+  "supabase/migrations/20260527090603_bfe91305-dcc8-4c05-a394-313e2c7b5ec2.sql": {
+    "original": "def1e35ec65e23a0a604f69d2fcc28a99348996142fb9e9b910fc677be20d8db",
+    "candidate": "def1e35ec65e23a0a604f69d2fcc28a99348996142fb9e9b910fc677be20d8db"
+  },
+  "supabase/migrations/20260527092107_68b81778-584a-4b9b-b76f-538e8a491d6f.sql": {
+    "original": "63d5759e56c22a279e56a39a2439f9dbf7a3e1b2b386227d44c1c5d19d76a175",
+    "candidate": "ecc64d9b5733dbf926dd0a2836278517510dcda32d166f4fe1d58ed0368acd7d"
+  },
+  "supabase/migrations/20260527093828_fb9251c1-a7d4-4f9b-95f3-65fdf945187d.sql": {
+    "original": "72b219e935b58381f0da2326d39e7a51ea06faa2ff01ce3cb38346bdbe5cd1c0",
+    "candidate": "72b219e935b58381f0da2326d39e7a51ea06faa2ff01ce3cb38346bdbe5cd1c0"
+  },
+  "supabase/migrations/20260527102640_74207224-de6b-49d6-9653-9b44495b686b.sql": {
+    "original": "4f422b51361d77a85251191febc8c9c0a8887ceaf81eac193cd1c6b5767b9329",
+    "candidate": "4f422b51361d77a85251191febc8c9c0a8887ceaf81eac193cd1c6b5767b9329"
+  },
+  "supabase/migrations/20260527133055_07044a9f-d7d0-4dce-92b7-15bb5723bc5d.sql": {
+    "original": "b9cdef1fe62cb09bf5f3574bd760882ed75d246ad13d3a25060b11c4ee97275b",
+    "candidate": "b9cdef1fe62cb09bf5f3574bd760882ed75d246ad13d3a25060b11c4ee97275b"
+  },
+  "supabase/migrations/20260529141444_ff16599e-29c6-4f2d-9797-d84f8ea19eb9.sql": {
+    "original": "449c79f8f8280eb62d60fbb7e6904e2324f22fb5f8588714f70bb28fa3167687",
+    "candidate": "449c79f8f8280eb62d60fbb7e6904e2324f22fb5f8588714f70bb28fa3167687"
+  },
+  "supabase/migrations/20260530065309_015b59c3-5164-4e5e-a130-1fee4263db5d.sql": {
+    "original": "6008daf025b4d0243eb48a7fb054124e55fd4494874df0faf8dcf247d18b9e85",
+    "candidate": "6008daf025b4d0243eb48a7fb054124e55fd4494874df0faf8dcf247d18b9e85"
+  },
+  "supabase/migrations/20260530151138_89e9ad27-5690-4d3b-b270-b0ac56e1e912.sql": {
+    "original": "5ea2c5510e96887cba7b487cad87560137156229021a5a4e95b1d0c351de8821",
+    "candidate": "5ea2c5510e96887cba7b487cad87560137156229021a5a4e95b1d0c351de8821"
+  },
+  "supabase/migrations/20260530151215_786bd136-fbc7-4225-bf5f-231a371c4f83.sql": {
+    "original": "e3e1726136dc0ddbfb43a8d4aee1d2385ced2a7680741803bed4b0471f3c0fc1",
+    "candidate": "e3e1726136dc0ddbfb43a8d4aee1d2385ced2a7680741803bed4b0471f3c0fc1"
+  },
+  "supabase/migrations/20260606203436_ed6d884c-85ab-4d78-9a78-d99d0bbd3db0.sql": {
+    "original": "cbbc90cc4a54a0af77f521fbdad671e98dff1603aa10ad0904fd13d46d9aa07c",
+    "candidate": "a93ab30565dcc042b5e0e807b3188ba94230a7ad3b0c44e867872d058ca27de9"
+  },
+  "supabase/migrations/20260606204433_422b7971-0183-49fb-a53f-556e7b2cddce.sql": {
+    "original": "ba70d98a3e83753cf3d9e892cb7da1ba21e00df566805205e345464192c859ad",
+    "candidate": "ba70d98a3e83753cf3d9e892cb7da1ba21e00df566805205e345464192c859ad"
+  },
+  "supabase/migrations/20260608153357_69e5e078-2271-41f7-af8f-32ff8f44e046.sql": {
+    "original": "2b5e2386a7c62cd0edf95d4add14cfa3c69d8dc61ca330ce3d88e0595ea69638",
+    "candidate": "2b5e2386a7c62cd0edf95d4add14cfa3c69d8dc61ca330ce3d88e0595ea69638"
+  },
+  "supabase/migrations/20260609200655_9f0f3cd2-fad1-4121-b66a-cc5b69c3a00e.sql": {
+    "original": "ff4fbae54378ee0175929d3d06ce3e380b26e4ba572af444632b10fb73db96e6",
+    "candidate": "ff4fbae54378ee0175929d3d06ce3e380b26e4ba572af444632b10fb73db96e6"
+  },
+  "supabase/migrations/20260611054321_4f5bef76-eee2-4523-8d62-e28b8e36de03.sql": {
+    "original": "ee738e951cbb91990e4903d61cfd083a9bcb2d82f5a3217d151674d97cb01958",
+    "candidate": "ee738e951cbb91990e4903d61cfd083a9bcb2d82f5a3217d151674d97cb01958"
+  },
+  "supabase/migrations/20260611065655_c6cf9b1d-250c-49c3-822d-008e1bde087c.sql": {
+    "original": "e91074a0f8e2a135aca26f8afc02b69fd781b0fd2440b60243dfeef317d5bdd4",
+    "candidate": "e91074a0f8e2a135aca26f8afc02b69fd781b0fd2440b60243dfeef317d5bdd4"
+  },
+  "drizzle/migrations/0000_trust_receipts_api.sql": {
+    "original": "fdacd838d538fce87e3c2261aab27a5c018c5e3efbb7e57457216e9e80620efc",
+    "candidate": "fdacd838d538fce87e3c2261aab27a5c018c5e3efbb7e57457216e9e80620efc"
+  },
+  "drizzle/migrations/0001_reports_feedback_ratelimit.sql": {
+    "original": "e21084d13b52d339656e7c93636a5ba610a1110297387c235376f546e3da51a2",
+    "candidate": "e21084d13b52d339656e7c93636a5ba610a1110297387c235376f546e3da51a2"
+  },
+  "drizzle/migrations/0002_sandbox_keys.sql": {
+    "original": "a66edf1f423696efcb7174db40bd363d2f6c0f88f92013aefaca28d9393bef69",
+    "candidate": "a66edf1f423696efcb7174db40bd363d2f6c0f88f92013aefaca28d9393bef69"
+  },
+  "drizzle/migrations/0003_pilots_reviews_health.sql": {
+    "original": "af5ac15174e5be917e8acfa04fadd04076a38abccbcefac618fb1ceede157195",
+    "candidate": "d1cef11399bc239a4d964a236bc32f185f4a9754e001eacdf8106a5f866adfcb"
+  },
+  "drizzle/migrations/0004_tighten_open_policies.sql": {
+    "original": "e656e5085d3428afaf8ddecb60fcc18396d71618008175fb0a4c19b77cff10a4",
+    "candidate": "e656e5085d3428afaf8ddecb60fcc18396d71618008175fb0a4c19b77cff10a4"
+  },
+  "drizzle/migrations/0005_credits_foundation.sql": {
+    "original": "4ffe4e7c4036bb4db14f7bd91687bef1538a8b7b3cd8ca97494f9befa60a7f9c",
+    "candidate": "4ffe4e7c4036bb4db14f7bd91687bef1538a8b7b3cd8ca97494f9befa60a7f9c"
+  },
+  "drizzle/migrations/0006_billing_and_org_teams.sql": {
+    "original": "b401fcf6dbbcedb2dc42a4207dfdb54fd169ecb433a227e3c337b20ab7628bf3",
+    "candidate": "b401fcf6dbbcedb2dc42a4207dfdb54fd169ecb433a227e3c337b20ab7628bf3"
+  },
+  "drizzle/migrations/0007_restrict_app_settings_reads.sql": {
+    "original": "02128b35957bf6b3dde1c7f33b489e76c93cc43a926780b4414deeb27cdcdc34",
+    "candidate": "02128b35957bf6b3dde1c7f33b489e76c93cc43a926780b4414deeb27cdcdc34"
+  },
+  "drizzle/migrations/0008_credit_allocations_and_pricing.sql": {
+    "original": "e047308abb69bb4f4555d24f47388c8d45d612ed349994283a38e113f330ebaa",
+    "candidate": "e047308abb69bb4f4555d24f47388c8d45d612ed349994283a38e113f330ebaa"
+  },
+  "drizzle/migrations/0009_owner_admin_on_confirm.sql": {
+    "original": "708f34c1661061a253b5cc1f8def38cfad720c4296f1a9ef18586f28b02231bd",
+    "candidate": "40e2f958d05d39faefd50d29771b64dfae2c876c606dba78c46c42741e52b290"
+  },
+  "supabase/migrations/20261212000100_verification_settlement.sql": {
+    "original": "90e6562cb42d353216d0ff1f2d46a7fa6f4b033901f61c4ae7ef8531d0fad9ec",
+    "candidate": "90e6562cb42d353216d0ff1f2d46a7fa6f4b033901f61c4ae7ef8531d0fad9ec"
+  },
+  "supabase/migrations/20261212000200_agent_foundation.sql": {
+    "original": "08b3f2b698299576ae14f7777b953757dd0db6722ddef200c0065b8c5a0edda8",
+    "candidate": "08b3f2b698299576ae14f7777b953757dd0db6722ddef200c0065b8c5a0edda8"
+  },
+  "supabase/migrations/20261212000300_agent_chat.sql": {
+    "original": "5af61aaaf0900edfded423f3a140e9b0d111706d22b8c51bd7a8b13cc40ae8ae",
+    "candidate": "5af61aaaf0900edfded423f3a140e9b0d111706d22b8c51bd7a8b13cc40ae8ae"
+  },
+  "supabase/migrations/20261212000400_agent_verification.sql": {
+    "original": "93422460ee2fff1bee019c587f6274fa9dcdafaeb204c18e366ee0c35ad635f0",
+    "candidate": "93422460ee2fff1bee019c587f6274fa9dcdafaeb204c18e366ee0c35ad635f0"
+  },
+  "supabase/migrations/20261212000500_mcp.sql": {
+    "original": "ead5b7dfa3f39b7105d0b96c4d867f34d06c22a4b69a523eb0666c6b1d781dd4",
+    "candidate": "8b88aa9285517c6c214c25eba8885915610e25f6ee529668e2d3cb5f0f8ca694"
+  }
+}

@@ -306,6 +306,7 @@ function Users() {
   const [q, setQ] = useState("");
   const [list, setList] = useState<U>([]);
   const [form, setForm] = useState<{
+    requestId: string;
     id: string;
     amount: string;
     reason: "adjustment" | "refund" | "grant";
@@ -374,7 +375,15 @@ function Users() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => setForm({ id: u.id, amount: "", reason: "grant", note: "" })}
+                        onClick={() =>
+                          setForm({
+                            requestId: crypto.randomUUID(),
+                            id: u.id,
+                            amount: "",
+                            reason: "grant",
+                            note: "",
+                          })
+                        }
                       >
                         Adjust credits
                       </Button>
@@ -451,6 +460,7 @@ function Users() {
             try {
               await adjust({
                 data: {
+                  requestId: form.requestId,
                   userId: form.id,
                   amount: Number(form.amount),
                   reason: form.reason,
